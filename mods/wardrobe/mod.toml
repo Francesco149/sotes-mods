@@ -1,0 +1,27 @@
+[mod]
+id          = "wardrobe"
+name        = "Wardrobe"
+version     = "0.1.0"
+description = "Recolour Arche, Sana and Stella: hair, eyes, headwear, clothes, accent and boots, each Original or a colour from a curated list. A Wardrobe page in the game's own Options (title and in-game); every field sprite sheet of the character is recoloured (her palette, retail's own decode). Render-only."
+authors     = ["Francesco149"]
+target_games = ["sotes_en"]
+render_only = true
+
+[loader]
+api         = "1.14"      # mod.ui.native, sprites.reload
+
+# one string per character + region: a colour name from the mod's lists, "" = original
+[config.arche]
+type        = "string"
+default     = ""
+label       = "Arche (region=colour, ...)"
+
+[config.sana]
+type        = "string"
+default     = ""
+label       = "Sana (region=colour, ...)"
+
+[config.stella]
+type        = "string"
+default     = ""
+label       = "Stella (region=colour, ...)"

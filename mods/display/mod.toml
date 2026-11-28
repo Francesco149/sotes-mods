@@ -1,0 +1,51 @@
+[mod]
+id          = "display"
+name        = "Display Settings"
+version     = "0.1.0"
+description = "A Display Settings page in the game's own Options (title and in-game): display mode, window size, scaling, widescreen aspect ratio, HUD position, frame rate (smoothed above 60) and VSync. Saved in oss_mods.cfg; applied at start."
+authors     = ["Francesco149"]
+target_games = ["sotes_en"]
+render_only = true
+
+[loader]
+api         = "1.14"      # mod.ui.native (Options pages), mod.gfx
+
+# "" = not set here: the loader's oss_loader.cfg decides
+[config.display]
+type        = "string"
+default     = ""
+label       = "Display mode (windowed / borderless)"
+
+[config.scale]
+type        = "int"
+default     = 0
+min         = 0
+max         = 4
+label       = "Window size (x 640x480; 0 = not set)"
+
+[config.filter]
+type        = "string"
+default     = ""
+label       = "Scaling (pixel / sharp / smooth)"
+
+[config.aspect]
+type        = "string"
+default     = ""
+label       = "Aspect ratio (4:3 / 16:10 / 16:9 / 21:9 / auto)"
+
+[config.hud]
+type        = "int"
+default     = -1
+min         = -1
+max         = 100
+label       = "HUD position % (widescreen; 100 = screen edges, 0 = the 4:3 frame)"
+
+[config.fps]
+type        = "string"
+default     = ""
+label       = "Frame rate (60 / auto / 120 / 144 / 165 / 240)"
+
+[config.vsync]
+type        = "string"
+default     = ""
+label       = "VSync (on / off)"
