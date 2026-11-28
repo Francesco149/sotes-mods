@@ -6,11 +6,12 @@ local cfg, gfx = mod.config, mod.gfx
 local native = mod.ui and mod.ui.native
 if not native then mod.log("needs loader API 1.14 (mod.ui.native)") return end
 
--- ── saved settings → the loader at start ──
+-- ── saved settings → the loader at start (unset = the defaults below: the mod's whole point is on by default) ──
 local KEYS = { "display", "scale", "filter", "aspect", "hud", "fps", "vsync" }
+local DEFAULTS = { display = "windowed", scale = 2, filter = "sharp", aspect = "auto", hud = 100, fps = "auto", vsync = true }
 local function saved(k)
   local v = cfg.get(k)
-  if v == "" or v == 0 and k == "scale" or v == -1 then return nil end
+  if v == "" or v == 0 and k == "scale" or v == -1 then return DEFAULTS[k] end
   if k == "vsync" then return v == "on" end
   return v
 end
@@ -64,14 +65,14 @@ local rows = {
                    "Fills the screen with a soft, filtered picture." })[i] or ""
        end },
   row{ key = "aspect", label = "Aspect Ratio", values = { "4:3", "16:10", "16:9", "21:9", "auto" },
-       labels = { "4:3 (original)", "16:10", "16:9", "21:9", "Auto (screen)" }, default = 1,
+       labels = { "4:3 (original)", "16:10", "16:9", "21:9", "Auto (screen)" }, default = 5,
        help = "Wider ratios show more of the world at the sides." },
   row{ key = "hud", label = "HUD Position", values = { 100, 75, 50, 25, 0 },
        labels = { "Screen edges", "75%", "50%", "25%", "4:3 frame" }, default = 1,
        enabled = function() local a = staged("aspect"); return a ~= nil and a ~= "4:3" end,
        help = "Widescreen: where the status bars sit, from the screen edges to the 4:3 frame." },
   row{ key = "fps", label = "Frame Rate", values = { "60", "auto", "120", "144", "165", "240" },
-       labels = { "60 (original)", "Auto (screen)", "120", "144", "165", "240" }, default = 1,
+       labels = { "60 (original)", "Auto (screen)", "120", "144", "165", "240" }, default = 2,
        help = function(i)
          if i == 1 then return "The game's own 60 frames per second." end
          local m = gfx and gfx.monitor and gfx.monitor() or {}
