@@ -133,7 +133,17 @@ Two new pages in the game's own **Options** (on the title screen, and F1 → Sys
 
 ![Recoloured party](docs/img/wardrobe-field.png)
 
-The wardrobe rewrites the colour ramps of every field sprite sheet of the character (walking, sword swings,
+**Widescreen** (16:10, 16:9, 21:9 or the screen's own shape): the game itself draws the wider view — more of the
+world at the sides, the HUD at the screen edges (or anywhere back to the 4:3 frame), menus, message boxes and the
+title kept in the middle, fades and cutscene bars across the whole width. **Frame rate** above 60 (up to the
+screen's refresh): each picture is drawn between the last two game ticks, so scrolling and movement are smooth on
+120 / 144 / 240 Hz screens while the game still runs at its own speed and its animations keep their own timing.
+
+| | |
+|---|---|
+| ![Widescreen field](docs/img/widescreen-field.png) | ![Widescreen menu](docs/img/widescreen-menu.png) |
+
+The wardrobe page shows the character as you step the colours. The wardrobe rewrites the colour ramps of every field sprite sheet of the character (walking, sword swings,
 pyjamas…) and lets the game decode them again, so the new colours show everywhere she is drawn in the field. Her
 portraits (the HUD face, dialogue pictures) keep their original colours: they are paintings, not palette art.
 
