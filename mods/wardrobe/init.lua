@@ -354,4 +354,20 @@ if mod.gfx and mod.gfx.blit and page then
     mod.gfx.blit(b, f + (info and info.mirror or 0), x, y + PREVIEW.gap)   -- facing left
   end)
 end
-_G.wardrobe = { state = state, apply_all = apply_all, sheets = sheets }
+-- for scripts (agents, the showcase capture): a whole-outfit preset on one character, live, not saved
+local function preset(key, name)
+  for _, c in ipairs(CHARS) do
+    if c.key == key then
+      for _, p in ipairs(PRESETS) do
+        if p[1] == name then
+          for _, rg in ipairs(REGIONS) do state[key][rg.key] = find(rg.list, p[2][rg.key] or "Original") end
+          apply(c)
+          return true
+        end
+      end
+      return nil, "no preset " .. tostring(name)
+    end
+  end
+  return nil, "no character " .. tostring(key)
+end
+_G.wardrobe = { state = state, apply_all = apply_all, sheets = sheets, preset = preset }

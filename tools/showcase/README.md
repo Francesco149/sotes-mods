@@ -1,0 +1,27 @@
+# Showcase video
+
+The SotES Mod Loader showcase (~77 s) — same look and rules as `../recettear-mods/tools/showcase` (its RECIPE.md is
+the bar: no text on black, real footage, one feature per segment). Outputs go to `~/Videos/showcase/sotes/`; nothing
+derived from the game is committed.
+
+1. **Capture** (the real game on the Windows box, real fonts; uses the owner's screen ~10 min — ask first):
+   `tools/showcase/capture.sh OUTDIR` stages `video/` (a tool mod) into `C:\sotes-modded`, runs `video/plan.lua`, encodes
+   every clip there (lossless x264 RGB, raw files deleted as they go) and fetches the mkvs (~70 MB). Dry-run the plan
+   under wine first with `video.step=6` (every 6th frame) and contact sheets — then delete the raw `.rgb` files.
+2. **Music**: BGM 60 (Loch Carudale) = DATA 24001 in the user's `sotesp.dll` (a WMA); convert to wav.
+3. **Edit**: `tools/showcase/showcase.py CLIPS CAMERA.MOV MUSIC.wav [--preview] [--only SEG]` — cut points for the
+   2026-11-28 capture are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
+   (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses).
+
+Plan pitfalls (each cost a dry run):
+- The game clock is virtual during the run (`mod.gfx.vclock`): one tick per frame, so taps and waits are in ticks.
+- Hook-installing calls (`mod.game.save.load`, `mod.hook.typed`, `map.warp`, recettear's hall) go through `main(fn)`,
+  and the runner does one FFI op on the main thread after each resume: LuaJIT runs FFI callbacks on the thread of
+  the last FFI op — from the plan's coroutine they would run on its suspended stack.
+- The title carousel wraps (Option Exit Start Continue Special); a dropped tap can land on Exit. Options are opened by
+  making the title menu return 29 (as save.load returns 28), and the save is requested while the Options are up.
+- The pause menu remembers its cursor and some views ignore Esc: not scriptable blind — the Options pages are filmed
+  from the title.
+- Arrival scripts hold `map.event()` until the player moves (nudge, don't press Enter); a long welcome (Recette, Tear)
+  needs Enter until the event ends before the next warp.
+- The box's `ffmpeg` is a WinGet alias (does not run over ssh): capture.sh finds the real exe; `ssh -n` in loops.

@@ -1,0 +1,19 @@
+[mod]
+id          = "video"
+name        = "Showcase video (tool)"
+version     = "0.1.0"
+description = "Scripted gameplay clips for the showcase video (tools/showcase/video/plan.lua). Not an installable mod."
+render_only = false
+
+[loader]
+api         = "1.15"      # mod.gfx.dump / vclock
+
+[config.plan]
+type        = "string"
+default     = "plan"
+label       = "plan file (without .lua)"
+
+[config.step]
+type        = "int"
+default     = 1
+label       = "record every Nth frame (previews)"
