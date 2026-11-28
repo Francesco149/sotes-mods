@@ -157,11 +157,13 @@ portraits (the HUD face, dialogue pictures) keep their original colours: they ar
 | `trainer` | Trainer | God mode / heal / gold / teleport to the cursor (F7) / warp to any room / give any item, every edition — over the loader's sandbox ops (api 1.6). Panels in the loader UI; `_G.trainer` for agents. Released: `trainer-0.2.0`. |
 | `recettear` | Recettear: Tonkiness Branch | A Recettear crossover (loader api 1.13): Recette and Tear run a branch of their shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of brick halls and caves every visit, with its monsters, treasure and lose-your-finds rule). Sprites, portraits, item icons, tables and music are converted once from your own copy of Recettear. See the showcase above. Released: `recettear-0.4.0` (needs the 2026-11-26 loader nightly or newer). |
 | `testroom` | Test Room | Proof of concept for custom content (loader api 1.11): a new door in Arche's house leads to the Mod Hall, a new room built from stock tiles where NPCs drive the game's own systems from Lua (shop, inn, books, warps, synthesized sounds), plus custom sprites — a recoloured NPC, Bit (a new character type under its own code, placed by the map: own sprite sheet + animations + a 13-second dance to his own tune) and the Glitch Cube (a new monster type: own sheet + Lua behaviours). The custom sprites live in sprite banks past the game's own. Maps are built at load from your own game data; the only shipped art is the mod's own (`bit.bmp`, `cube.bmp`, drawn by `art/make_art.py`). Released: `testroom-0.4.1`. |
+| `display` | Display Settings | A Display Settings page in the game's own Options (loader api 1.14): widescreen on the game's own renderer, frame rates above 60 (interpolated, game speed unchanged), VSync, window size, scaling, HUD position. Released: `display-0.1.0` (needs the 2026-11-29 loader nightly or newer). |
+| `wardrobe` | Wardrobe | Recolour Arche, Sana and Stella (loader api 1.15): per-region colours or whole-outfit presets from a Wardrobe page in the Options, with a live preview; every field sprite of hers is recoloured. Released: `wardrobe-0.3.0` (needs the 2026-11-29 loader nightly or newer). |
 
 ## Status
 
-**WIP.** `autoload`, `dashboard`, `trainer`, `recettear` and `testroom` have loader-based releases
-(`autoload-1.0.0`, `dashboard-1.0.0`, `trainer-0.2.0`, `recettear-0.4.0`, `testroom-0.4.1`); `ennse_voice` is
+**WIP.** `autoload`, `dashboard`, `trainer`, `recettear`, `testroom`, `display` and `wardrobe` have loader-based releases
+(`autoload-1.0.0`, `dashboard-1.0.1`, `trainer-0.2.0`, `recettear-0.4.0`, `testroom-0.4.1`, `display-0.1.0`, `wardrobe-0.3.0`); `ennse_voice` is
 still being **ported** from `../OpenSummoners/tools/ennse_voice` and keeps `registry.json` `versions[]` empty
 until released.
 

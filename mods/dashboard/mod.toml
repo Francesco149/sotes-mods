@@ -1,7 +1,7 @@
 [mod]
 id          = "dashboard"
 name        = "Loader Dashboard"
-version     = "1.0.0"
+version     = "1.0.1"
 description = "The stock loader UI: every built-in mod.game.* module listed with an enable/disable toggle (a crash valve), persisted across launches, plus live readouts of their data (roster stats, ...)."
 authors     = ["Francesco149"]
 target_games = ["sotes_en"]
