@@ -11,10 +11,15 @@ derived from the game is committed.
 2. **Music**: BGM 60 (Loch Carudale) = DATA 24001 in the user's `sotesp.dll` (a WMA); convert to wav.
 3. **Edit**: `tools/showcase/showcase.py CLIPS CAMERA.MOV MUSIC.wav [--preview] [--only SEG]` — cut points for the
    2026-11-28 capture are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
-   (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses).
+   (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses;
+   the first swap with its menuing is also shown at full speed, ahead of the 1/3-speed comparison).
 
 Plan pitfalls (each cost a dry run):
 - The game clock is virtual during the run (`mod.gfx.vclock`): one tick per frame, so taps and waits are in ticks.
+  Switch it on INSIDE the run coroutine: at mod load the clock hook is not installed yet, `vclock(true)` answers nil
+  and the game runs on the real clock (~2.3 presents per tick: every clip slowed to ~0.44x). Clips are 62.5 fps =
+  one frame per tick; the edit resamples to 60. Injected DInput events carry the GAME's clock (the loader's
+  `gfx_game_clock`): the game drops buffered events > 100 ms older than its clock, so taps vanish otherwise.
 - Hook-installing calls (`mod.game.save.load`, `mod.hook.typed`, `map.warp`, recettear's hall) go through `main(fn)`,
   and the runner does one FFI op on the main thread after each resume: LuaJIT runs FFI callbacks on the thread of
   the last FFI op — from the plan's coroutine they would run on its suspended stack.

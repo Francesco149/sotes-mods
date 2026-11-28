@@ -356,13 +356,13 @@ def main():
     ap.add_argument("--only", help="render one segment (name prefix) and stop")
     ap.add_argument("--copies", action="store_true", help="only re-encode the small copies from the existing master")
     # cut points that depend on the capture (seconds into the clip)
-    # (the 2026-11-28 capture: owner's box, slot 8)
-    for name, st, ln in (("title", 36.5, 7.5), ("wide", 0.3, 7.0), ("display", 0.3, 9.0), ("wpage", 2.0, 10.0),
-                         ("wardrobe", 0.0, 7.0), ("branch", 0.3, 8.0), ("hall", 3.0, 8.0), ("outro", 0.0, 7.4)):
+    # (the 2026-11-28 full-speed capture, one frame per tick: owner's box, slot 8; 16:9 on at clip frame 141)
+    for name, st, ln in (("title", 16.0, 7.5), ("wide", 0.3, 6.8), ("display", 0.3, 11.5), ("wpage", 0.5, 10.0),
+                         ("wardrobe", 0.0, 6.7), ("branch", 0.5, 7.6), ("hall", 3.0, 8.5), ("outro", 0.0, 7.1)):
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
-    ap.add_argument("--wide-switch", type=float, default=2.05, help="when 16:9 comes on in the wide clip (s, after the start)")
-    ap.add_argument("--arche", type=int, nargs=2, default=(718, 690), help="Arche's feet-ish centre in the wardrobe clip (1080p)")
+    ap.add_argument("--wide-switch", type=float, default=1.95, help="when 16:9 comes on in the wide clip (s, after the start)")
+    ap.add_argument("--arche", type=int, nargs=2, default=(870, 690), help="Arche's feet-ish centre in the wardrobe clip (1080p)")
     a = ap.parse_args()
     if a.copies:
         final = os.path.join(a.outdir, "showcase_1080p60.mp4")
