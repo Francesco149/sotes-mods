@@ -194,18 +194,6 @@ GRADE = "colorlevels=rimax=0.80:gimax=0.80:bimax=0.80,eq=gamma=1.10:saturation=1
 WIPE_EXPR = "if(lt(abs(X-W*P),4),255,if(lt(X,W*P),A,B))"    # B in from the right behind an 8 px white bar
 
 
-# the first swap at full speed, the owner's menuing included: stock walking right, the Options -> Display Settings ->
-# Frame Rate -> Auto, walking back at 144 Hz (file time; played at 3x = real time, every 3rd camera frame)
-CAM_RT = (10.0, 49.6)
-CAM_RT_SWITCH = 39.0     # file time the walk back (at 144 Hz) starts
-
-
-def cam_rt_graph():
-    s, e = CAM_RT
-    g = (f"[0:v]trim=start={s}:end={e},setpts=(PTS-STARTPTS)/3,fps={FPS},{GRADE},format=yuv444p[v]")
-    return g, (e - s) / 3, lambda ft: (ft - s) / 3
-
-
 def cam_graph():
     g, cur, t = "", "p0", CAM[0][2]
     for k, (_, start, length) in enumerate(CAM):
@@ -242,22 +230,9 @@ def build(clips, mov, a):
     s.add(chip("mod · display", "Display Settings", "a page in the game's own Options:\nwindow, scaling, aspect, HUD, frame rate"), "bl", 0.8, my=250)
     segs.append((s, clip("display"), game(a.display_start, s.dur)))
 
-    # 4a — high refresh, real time: the first swap with the menuing (the plate top left under the HUD, off the walk;
-    # away while the pause menu is open there)
-    g, dur, at = cam_rt_graph()
-    s = Seg("04a_hirefresh_rt", dur - 0.05)
-    s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"),
-          "tl", 0.4, at(17.2), y=150)
-    s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"),
-          "tl", at(38.6), y=150)
-    s.add(pill(CAM[0][0], fill=CREAM), "tr", 0.4, at(CAM_RT_SWITCH), slide=0)
-    s.add(pill(CAM[1][0]), "tr", at(CAM_RT_SWITCH), slide=0)
-    s.add(note("real time  ·  phone camera on a 144 Hz monitor"), "tr", 0.6, y=52 + 57 + 18)
-    segs.append((s, ["-i", mov], g))
-
-    # 4b — the same swap + 240 / VSync off in slow motion, three-way wipe
+    # 4 — the first swap + 240 / VSync off in slow motion, three-way wipe
     g, dur = cam_graph()
-    s = Seg("04b_hirefresh", dur - 0.05)
+    s = Seg("04_hirefresh", dur - 0.05)
     s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"), "tl", 0.4, y=150)
     t = 0.0
     for k, (lab, _, length) in enumerate(CAM):
@@ -357,7 +332,7 @@ def main():
     ap.add_argument("--copies", action="store_true", help="only re-encode the small copies from the existing master")
     # cut points that depend on the capture (seconds into the clip)
     # (the 2026-11-28 full-speed capture, one frame per tick: owner's box, slot 8; 16:9 on at clip frame 141)
-    for name, st, ln in (("title", 16.0, 7.5), ("wide", 0.3, 6.8), ("display", 0.3, 11.5), ("wpage", 0.5, 10.0),
+    for name, st, ln in (("title", 16.0, 7.5), ("wide", 0.3, 6.8), ("display", 0.3, 5.8), ("wpage", 0.5, 10.0),
                          ("wardrobe", 0.0, 6.7), ("branch", 0.5, 7.6), ("hall", 3.0, 8.5), ("outro", 0.0, 7.1)):
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
