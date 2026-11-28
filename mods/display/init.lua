@@ -37,7 +37,11 @@ local function row(spec)
   end
   return {
     label = spec.label, labels = spec.labels, default = spec.default, help = spec.help, enabled = spec.enabled,
-    get = function() return idx_of(spec.values, staged(spec.key), spec.default) end,
+    get = function()
+      local v = staged(spec.key)
+      if spec.key == "display" and v == "off" then v = "windowed" end   -- the game's own window = Windowed
+      return idx_of(spec.values, v, spec.default)
+    end,
     set = function(i) stage[spec.key] = spec.values[i] end, live = true,   -- staged on each pick (Save applies)
   }
 end
@@ -46,10 +50,12 @@ local DISPLAY = { values = { "windowed", "borderless" }, labels = { "Windowed", 
 local rows = {
   row{ key = "display", label = "Display Mode", values = DISPLAY.values, labels = DISPLAY.labels, default = 1,
        help = "Windowed, or Borderless (the whole screen)." },
-  row{ key = "scale", label = "Window Size", values = { 1, 2, 3, 4 }, labels = { "1x (640x480)", "2x (1280x960)",
-       "3x (1920x1440)", "4x (2560x1920)" }, default = 2,
-       enabled = function() return staged("display") == "windowed" end,
-       help = "The window's starting size. Drag its edge to resize." },
+  row{ key = "scale", label = "Window Size", values = { 1, 2, 3, 4 }, labels = { "1x", "2x", "3x", "4x" }, default = 2,
+       enabled = function() local d = staged("display"); return d == "windowed" or d == "off" end,
+       help = function(i)
+         local w, h = (info().view_w or 640) * i, (info().view_h or 480) * i
+         return ("The window's starting size: %dx%d. Drag its edge to resize."):format(w, h)
+       end },
   row{ key = "filter", label = "Scaling", values = { "pixel", "sharp", "smooth" },
        labels = { "Pixel-perfect", "Sharp", "Smooth" }, default = 2,
        help = function(i)
