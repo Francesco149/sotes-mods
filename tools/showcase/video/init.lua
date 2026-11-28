@@ -63,9 +63,12 @@ local chunk, err = loadfile(mod.dir .. name .. ".lua")
 if not chunk then mod.log("[video] " .. tostring(err)) return end
 setfenv(chunk, P)
 os.remove(mod.dir .. "done.txt"); os.remove(mod.dir .. "clips.txt")
-mod.gfx.vclock(true)
+-- (the clock hook is installed after mods load: switched on from the first frame, inside the run — at load time
+-- vclock(true) answers nil, "no game clock hook" and the whole capture ran on the real clock: ~2.3 presents per tick)
 co = coroutine.create(function()
-  local ok, e = pcall(chunk)
+  local on, why = mod.gfx.vclock(true)
+  local ok, e
+  if on then ok, e = pcall(chunk) else ok, e = false, "vclock: " .. tostring(why) end
   if not ok then mod.log("[video] plan: " .. tostring(e)) end
   P.stop()
   local f = io.open(mod.dir .. "done.txt", "w"); f:write(ok and "done\n" or ("error: " .. tostring(e) .. "\n")); f:close()

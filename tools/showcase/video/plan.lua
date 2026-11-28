@@ -1,7 +1,7 @@
 -- the showcase clips: one run from the boot logos into save slot 8 (savedata07: the owner's Archmage's Tower save,
 -- Arche + Sana + Stella Lv17 -- late enough that the town rooms run no arrival events).
--- Ticks are frames (mod.gfx.vclock): 62.5 a second of game time; the clips are encoded at 60 (4 % slower, every
--- frame kept).  Menus: >= 16 idle frames between taps, or the game drops some.  The Options pages are filmed from the
+-- Ticks are frames (mod.gfx.vclock): 62.5 a second of game time; the clips are encoded at 62.5 (the edit resamples to 60: one
+-- frame in 25 dropped).  Menus: >= 16 idle frames between taps, or the game drops some.  The Options pages are filmed from the
 -- TITLE's Options (the pause menu remembers its cursor and some views ignore Esc: not scriptable blind).
 local N = mod.ui.native
 local function cursor() local c = N.status().cursor return c and (c.kind .. ":" .. c.id) or "-" end
@@ -29,7 +29,7 @@ main(mod.game.attract.set, false)                     -- the title stays up (no 
 
 -- 1. boot: logos, the opening, the title (the loader's badge, the filled side bars)
 rec("title")
-wait_until(function() return mod.frame() > 2700 end, 3200)   -- logos + the opening run ~2400 frames, then the title
+wait_until(function() return mod.frame() > 1300 end, 3200)   -- logos + the opening run ~1050 ticks, then the title
 wait(300)                                             -- (no Enter here: on the title it = Start, a new game)
 stop()
 

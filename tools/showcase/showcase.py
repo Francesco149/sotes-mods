@@ -6,7 +6,7 @@ black), the game's own Loch Carudale theme.  Same look as the Recettear one (../
   tools/showcase/showcase.py CLIPS_DIR CAMERA.MOV MUSIC.wav [-o OUTDIR] [--preview] [--only SEG] [--copies]
 
 CLIPS_DIR = capture.sh's out/ (title, wide, display, wpage, wardrobe, branch, hall, outro .mkv: 854 x 480 RGB, one
-frame per game tick, encoded at 60); CAMERA.MOV = the owner's phone recording of the 144 Hz monitor (180 fps stored
+frame per game tick = 62.5 fps of game time); CAMERA.MOV = the owner's phone recording of the 144 Hz monitor (180 fps stored
 as 59.94: 1/3 speed): stock 60 walking right, Frame Rate -> Auto (144) walking back, -> 240 + VSync off walking right;
 MUSIC.wav = BGM 60 (Loch Carudale) from the user's own sotesp.dll (DATA 24001, WMA).  Nothing derived from the
 game goes into the repo.  Output: OUTDIR/showcase_1080p60.mp4, showcase_discord.mp4 (< 20 MB),
@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
 W, H, FPS = 1920, 1080, 60
+TICK_FPS = 62.5          # the room loop's rate: one 16 ms tick per captured frame
 FONT = "/usr/share/fonts/TTF/Roboto-%s.ttf"
 AMBER, INK, CREAM, WHITE = (255, 184, 28), (22, 17, 12), (238, 226, 205), (255, 255, 255)
 XF = 0.4                 # cross-fade between segments (s)
@@ -176,7 +177,8 @@ def render_seg(seg, inputs, graph, out, tmp, preview):
 def game(start, dur, extra=""):
     """a captured clip → [v]: RGB → BT.709"""
     # the game's 854 x 480 view: nearest x4 (3416 x 1920), then area down to 1920 x 1080 = sharp pixels of even width
-    return (f"[0:v]trim=start={start}:duration={dur + 0.1},setpts=PTS-STARTPTS,fps={FPS},"
+    # the clips hold one frame per game tick (16 ms): read them at 62.5 fps = the game's own speed, then resample to 60
+    return (f"[0:v]setpts=N/{TICK_FPS}/TB,trim=start={start}:duration={dur + 0.1},setpts=PTS-STARTPTS,fps={FPS},"
             f"scale=iw*4:ih*4:flags=neighbor,scale={W}:{H}:flags=area:out_color_matrix=bt709:out_range=tv{extra},"
             f"format=yuv444p[v]")
 
@@ -190,6 +192,18 @@ CAM = (("Stock  ·  60 fps", 8.8, 3.6), ("Auto  ·  144 Hz", 42.3, 7.3), ("240 f
 CAM_WIPE = 0.75
 GRADE = "colorlevels=rimax=0.80:gimax=0.80:bimax=0.80,eq=gamma=1.10:saturation=1.06"   # the phone underexposes
 WIPE_EXPR = "if(lt(abs(X-W*P),4),255,if(lt(X,W*P),A,B))"    # B in from the right behind an 8 px white bar
+
+
+# the first swap at full speed, the owner's menuing included: stock walking right, the Options -> Display Settings ->
+# Frame Rate -> Auto, walking back at 144 Hz (file time; played at 3x = real time, every 3rd camera frame)
+CAM_RT = (10.0, 49.6)
+CAM_RT_SWITCH = 39.0     # file time the walk back (at 144 Hz) starts
+
+
+def cam_rt_graph():
+    s, e = CAM_RT
+    g = (f"[0:v]trim=start={s}:end={e},setpts=(PTS-STARTPTS)/3,fps={FPS},{GRADE},format=yuv444p[v]")
+    return g, (e - s) / 3, lambda ft: (ft - s) / 3
 
 
 def cam_graph():
@@ -214,7 +228,6 @@ def build(clips, mov, a):
     s = Seg("01_title", a.title_len)
     s.add(headline(["Fortune Summoners", "Mod Loader"], "quality-of-life + new content\nfor the Steam release (Special Edition)"),
           "cl", 0.35, a.title_len - 2.6, y=300)
-    s.add(chip("the loader", "It says hello", "a badge on the title; the empty sides\nfilled from the picture"), "cl", a.title_len - 2.5, y=330)
     segs.append((s, clip("title"), game(a.title_start, s.dur)))
 
     # 2 — widescreen, live
@@ -229,10 +242,23 @@ def build(clips, mov, a):
     s.add(chip("mod · display", "Display Settings", "a page in the game's own Options:\nwindow, scaling, aspect, HUD, frame rate"), "bl", 0.8, my=250)
     segs.append((s, clip("display"), game(a.display_start, s.dur)))
 
-    # 4 — high refresh: the camera recording, slow motion, three-way wipe
+    # 4a — high refresh, real time: the first swap with the menuing (the plate top left under the HUD, off the walk;
+    # away while the pause menu is open there)
+    g, dur, at = cam_rt_graph()
+    s = Seg("04a_hirefresh_rt", dur - 0.05)
+    s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"),
+          "tl", 0.4, at(17.2), y=150)
+    s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"),
+          "tl", at(38.6), y=150)
+    s.add(pill(CAM[0][0], fill=CREAM), "tr", 0.4, at(CAM_RT_SWITCH), slide=0)
+    s.add(pill(CAM[1][0]), "tr", at(CAM_RT_SWITCH), slide=0)
+    s.add(note("real time  ·  phone camera on a 144 Hz monitor"), "tr", 0.6, y=52 + 57 + 18)
+    segs.append((s, ["-i", mov], g))
+
+    # 4b — the same swap + 240 / VSync off in slow motion, three-way wipe
     g, dur = cam_graph()
-    s = Seg("04_hirefresh", dur - 0.05)
-    s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"), "bl", 0.4)
+    s = Seg("04b_hirefresh", dur - 0.05)
+    s.add(chip("mod · display", "High refresh rate", "frames interpolated up to your display's rate;\nthe game's speed is unchanged"), "tl", 0.4, y=150)
     t = 0.0
     for k, (lab, _, length) in enumerate(CAM):
         on = length * 60000 / 1001 / FPS

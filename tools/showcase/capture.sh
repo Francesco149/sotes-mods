@@ -3,7 +3,7 @@
 # C:\sotes-modded: real fonts, the owner's saves).  Refreshes the copy (the loader's tools/win/deploy-modded.sh), stages
 # tools/showcase/video beside the mods with keepactive=1 (the game runs on while not in front), launches it through the
 # task sml-win-launch, waits for the plan (video/plan.lua) to write done.txt, encodes every clip ON THE BOX
-# (raw bgr24 854x480 -> lossless x264 RGB mkv at 60 fps; each raw file deleted after its encode), fetches the mkvs into
+# (raw bgr24 854x480 -> lossless x264 RGB mkv at 62.5 fps = one frame per game tick; each raw file deleted after its encode), fetches the mkvs into
 # OUTDIR, then closes the game by its pid and puts the copy back (cfg restored, tool mod removed).
 # It uses the owner's screen for its length (~10 min): ask first.  ssh rules for that box: no client timeouts, never kill
 # an ssh mid-command (OpenSummoners memory).
@@ -32,7 +32,7 @@ echo ">> encode on the box"
 FF=$(q '(Get-ChildItem $env:LOCALAPPDATA\Microsoft\WinGet\Packages -Recurse -Filter ffmpeg.exe -ea 0 | Select -First 1).FullName' | tail -1)
 while read -r name n; do
   [ -z "$name" ] && continue
-  q "& '$FF' -v error -y -f rawvideo -pix_fmt bgr24 -s 854x480 -framerate 60 -i $G\\mods\\video\\$name.rgb -c:v libx264rgb -crf 0 -preset medium $G\\mods\\video\\$name.mkv; if (\$?) { Remove-Item $G\\mods\\video\\$name.rgb }" >/dev/null
+  q "& '$FF' -v error -y -f rawvideo -pix_fmt bgr24 -s 854x480 -framerate 62.5 -i $G\\mods\\video\\$name.rgb -c:v libx264rgb -crf 0 -preset medium $G\\mods\\video\\$name.mkv; if (\$?) { Remove-Item $G\\mods\\video\\$name.rgb }" >/dev/null
   scp -q "$H:C:/sotes-modded/mods/video/$name.mkv" "$OUT/" < /dev/null 2>&1 | grep -v '^\*\*' || true
   echo "   $name: $(du -h "$OUT/$name.mkv" 2>/dev/null | cut -f1)"
 done < <(tr -d '\r' < "$OUT/clips.txt")
