@@ -175,14 +175,15 @@ local function save_state()
 end
 
 local applied = {}    -- res -> palette string last served (skip identical rebuilds)
-local function apply(c)
+local function apply(c, chosen)              -- chosen: the region -> colour index table (default: her saved choices)
   local rb = ref[c.key]
   if not rb then return end
+  chosen = chosen or state[c.key]
   for _, s in ipairs(sheets[c.key] or {}) do
     local pal = { s.blob:byte(PAL + 1, PAL + 1024) }   -- BGRA bytes, 1-based
     local changed = false
     for _, rg in ipairs(REGIONS) do
-      local ci = state[c.key][rg.key]
+      local ci = chosen[rg.key]
       if ci > 1 then
         local ixs, ramp = {}, {}
         for _, ix in ipairs(c.parts[rg.key]) do
@@ -274,26 +275,83 @@ local page, err = native.page{
 if not page then mod.log("Options page not added: " .. tostring(err)) end
 
 -- ── live preview: the chosen character standing (both facings) at the right of the page, recoloured as you step ──
+-- Her own idle: the game's stand clip (static data: base frame + up to 32 frame steps, u16 count +0x42, ticks per step
+-- +0x44 — Arche / Sana 0,1,2,1,0,1,2,1,0,1,2,3,0,1,2,1,0,3,2,3 at 14 ticks, Stella 24 steps), read from the exe at
+-- these addresses (checked against a live character's clip, SE EN / JP); played on the game's 16 ms tick clock.
+local STAND = {
+  ["ense-en"] = { arche = 0x600bd8, sana = 0x600bd8, stella = 0x600d70 },
+  ["ense-jp"] = { arche = 0x5febd8, sana = 0x5febd8, stella = 0x5fed70 },
+}
+local clips = {}
+local function stand_clip(c)
+  if clips[c.key] ~= nil then return clips[c.key] end
+  local va = (STAND[mod.edition] or {})[c.key]
+  local clip = false
+  if va then
+    local n, dur = mod.mem.read_u16(va + 0x42), mod.mem.read_u16(va + 0x44)
+    if n and dur and n >= 1 and n <= 32 and dur >= 1 and dur <= 120 then
+      local base, fr = mod.mem.read_u16(va), {}
+      for k = 0, n - 1 do fr[#fr + 1] = base + mod.mem.read_u16(va + 2 + 2 * k) end
+      clip = { frames = fr, ms = dur * 16 }
+    end
+  end
+  if not clip then clip = { frames = { 0 }, ms = 1000 } end   -- unknown build: her first pose, still
+  clips[c.key] = clip
+  return clip
+end
 local function main_bank(c)
   for _, sh in ipairs(sheets[c.key] or {}) do if sh.res == c.res then return sh.banks[1] end end
 end
-local PREVIEW = { x = 512, y = 92, gap = 92 }   -- 640 x 480 UI coordinates: the page window's right column
+-- 640 x 480 UI coordinates of the page's right column; with a colour list open, beside the list (the side with room)
+local PREVIEW = { x = 512, y = 92, gap = 92, cell = 80 }
+local hovered, hovered_char                  -- the look applied for a highlighted choice (nil = her saved choices)
 if mod.gfx and mod.gfx.blit and page then
-  local t, hz = 0, 60
+  local t0 = os.clock()
   mod.on_frame(function()
     local st = native.status and native.status()
-    -- not while the page window is still opening (retail draws its contents only once it is fully open; the
-    -- sprites would float over the growing frame) nor over a choice list
-    if not (st and st.open == "wardrobe" and st.ready ~= false) or st.popup then return end
+    -- not while the page window is still opening (retail draws its contents only once it is fully open)
+    if not (st and st.open == "wardrobe" and st.ready ~= false) then
+      if hovered then apply(hovered_char); hovered = nil end   -- left while a choice was highlighted
+      return
+    end
     local c = char()
+    -- the open list's highlighted choice shows on her as you move through it; closing it puts her choices back
+    -- (a pick has gone through the row's set() by then)
+    local hov
+    if st.popup and st.popup_cursor then
+      local i = st.popup_cursor
+      if st.popup_row == "Character" then c = CHARS[i] or c
+      elseif st.popup_row == "Preset" then
+        local p = PRESETS[i - 1]
+        if p then hov = {} for _, rg in ipairs(REGIONS) do hov[rg.key] = find(rg.list, p[2][rg.key] or "Original") end end
+      else
+        for _, rg in ipairs(REGIONS) do
+          if rg.label == st.popup_row then
+            hov = {} for k, v in pairs(state[c.key]) do hov[k] = v end
+            hov[rg.key] = i
+          end
+        end
+      end
+    end
+    local key = hov and (c.key .. ":" .. table.concat({ hov.hair, hov.eyes, hov.head, hov.clothes, hov.accent, hov.boots }, ",")) or nil
+    if key ~= hovered then
+      if hov then apply(c, hov) elseif hovered then apply(hovered_char) end
+      hovered, hovered_char = key, c
+    end
     local b = main_bank(c)
     if not b then return end
     local info = sprites.bank(b)
-    t = t + 1
-    if t % 30 == 1 then hz = math.max(30, (mod.gfx.info().present_fps or 60)) end
-    local f = math.floor(t * 5 / hz) % 4                   -- the idle breath: frames 0..3, 5 a second
-    mod.gfx.blit(b, f, PREVIEW.x, PREVIEW.y)
-    mod.gfx.blit(b, f + (info and info.mirror or 0), PREVIEW.x, PREVIEW.y + PREVIEW.gap)   -- facing left
+    local clip = stand_clip(c)
+    local f = clip.frames[math.floor((os.clock() - t0) * 1000 / clip.ms) % #clip.frames + 1]
+    local x, y = PREVIEW.x, PREVIEW.y
+    local r = st.popup and st.popup_rect
+    if r then                                             -- keep her in view, clear of the list
+      if r.x + r.w + PREVIEW.cell - 16 <= 640 then x = r.x + r.w - 12
+      elseif r.x - PREVIEW.cell + 16 >= 0 then x = r.x - PREVIEW.cell + 12 end
+      y = math.max(8, math.min(y, 480 - PREVIEW.gap - PREVIEW.cell))
+    end
+    mod.gfx.blit(b, f, x, y)
+    mod.gfx.blit(b, f + (info and info.mirror or 0), x, y + PREVIEW.gap)   -- facing left
   end)
 end
 _G.wardrobe = { state = state, apply_all = apply_all, sheets = sheets }
