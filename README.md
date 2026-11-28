@@ -119,6 +119,24 @@ each character shows off one system.
 Known limitations: the same save caveat as above; the hall has only been played by hand on the English
 Special Edition (its automated test passes on all three editions).
 
+### Display Settings (`display`) and Wardrobe (`wardrobe`)
+
+Two new pages in the game's own **Options** (on the title screen, and F1 → System → Options in game), right after
+*Graphics Settings*. They are the game's own options page — same frame, cursor, choice lists, help line and
+*Default Settings* / *Cancel Changes* / *Save and Exit* buttons — with the mod's rows (loader API 1.14,
+`mod.ui.native`).
+
+| | |
+|---|---|
+| ![Display Settings](docs/img/display-page.png) | ![Wardrobe](docs/img/wardrobe-page.png) |
+| **Display Settings**: window or borderless, window size, scaling, widescreen aspect ratio and HUD position, frame rate, VSync — applied through the loader's graphics layer and kept between sessions | **Wardrobe**: hair, eyes, headwear, clothes, accent and boots for Arche, Sana and Stella, each *Original* or a colour from a list |
+
+![Recoloured party](docs/img/wardrobe-field.png)
+
+The wardrobe rewrites the colour ramps of every field sprite sheet of the character (walking, sword swings,
+pyjamas…) and lets the game decode them again, so the new colours show everywhere she is drawn in the field. Her
+portraits (the HUD face, dialogue pictures) keep their original colours: they are paintings, not palette art.
+
 ## Mods
 
 | id | name | what |
