@@ -42,6 +42,19 @@ local CHARS = {
     what = { head = "her ribbons", clothes = "her dress", accent = "her skirt front", boots = "her boots" } },
 }
 
+-- outfit presets: a whole look at once (region = colour name from the lists above; absent = Original).  The Preset row
+-- shows the one the current choices match, else "Custom".
+local PRESETS = {
+  { "Original", {} },
+  { "Crimson", { hair = "Auburn", head = "Black", clothes = "Red", accent = "Black", boots = "Brown" } },
+  { "Midnight", { hair = "Black", eyes = "Violet", head = "Purple", clothes = "Black", accent = "Purple", boots = "Black" } },
+  { "Forest", { hair = "Chestnut", eyes = "Green", head = "Brown", clothes = "Green", accent = "Brown", boots = "Brown" } },
+  { "Snow", { hair = "Platinum", eyes = "Blue", head = "Sky Blue", clothes = "White", accent = "Sky Blue", boots = "White" } },
+  { "Sakura", { hair = "Pink", eyes = "Red", head = "White", clothes = "Pink", accent = "White", boots = "Pink" } },
+  { "Ocean", { hair = "Blue", eyes = "Teal", head = "White", clothes = "Teal", accent = "Blue", boots = "Blue" } },
+  { "Sunflower", { hair = "Blonde", eyes = "Amber", head = "Orange", clothes = "Yellow", accent = "Orange", boots = "Brown" } },
+}
+
 -- ── colour maths (HSL) ──
 local function rgb_hsl(r, g, b)
   r, g, b = r / 255, g / 255, b / 255
@@ -214,6 +227,32 @@ local rows = {
     get = function() return cur end, set = function(i) cur = i end,
     help = "Pick a character, then her colours. They show in the field." },
 }
+local function preset_of(c)                -- the preset index the character's current choices match (else nil)
+  for pi, p in ipairs(PRESETS) do
+    local same = true
+    for _, rg in ipairs(REGIONS) do
+      if state[c.key][rg.key] ~= find(rg.list, p[2][rg.key] or "Original") then same = false break end
+    end
+    if same then return pi end
+  end
+end
+local preset_labels = { "Custom" }
+for _, p in ipairs(PRESETS) do preset_labels[#preset_labels + 1] = p[1] end
+rows[#rows + 1] = {
+  label = "Preset", labels = preset_labels, live = true, default = 2,
+  get = function() local pi = preset_of(char()); return pi and pi + 1 or 1 end,
+  set = function(i)
+    local p = PRESETS[i - 1]
+    if not p then return end                 -- "Custom": nothing to apply (it only names a mixed look)
+    for _, rg in ipairs(REGIONS) do state[char().key][rg.key] = find(rg.list, p[2][rg.key] or "Original") end
+    apply(char())
+  end,
+  help = function(i)
+    local p = PRESETS[(i or 1) - 1]
+    if not p then return "Your own mix. Pick a preset to change the whole outfit at once." end
+    return ("%s's whole outfit in the %s colours."):format(char().name, p[1])
+  end,
+}
 for _, rg in ipairs(REGIONS) do
   rows[#rows + 1] = {
     label = rg.label, labels = names(rg.list), live = true, default = 1,
@@ -243,7 +282,9 @@ if mod.gfx and mod.gfx.blit and page then
   local t, hz = 0, 60
   mod.on_frame(function()
     local st = native.status and native.status()
-    if not (st and st.open == "wardrobe") or st.popup then return end   -- (not over a choice list)
+    -- not while the page window is still opening (retail draws its contents only once it is fully open; the
+    -- sprites would float over the growing frame) nor over a choice list
+    if not (st and st.open == "wardrobe" and st.ready ~= false) or st.popup then return end
     local c = char()
     local b = main_bank(c)
     if not b then return end
