@@ -4,7 +4,8 @@
 -- 44..47, her cape 88..95, ...; found by highlighting each ramp on the sheet).  A recolour rewrites those palette
 -- entries of the sheet's DATA through the loader's resource overlay (mod.res) and frees the bank's decoded frames
 -- (sprites.reload): retail decodes the sheet again on the next draw, with our palette.  Every sheet whose hair + eye
--- ramps match the character's main sheet is hers (field poses, sword swings, pyjamas): an index is only rewritten
+-- ramps (+ skin or headwear) match the character's main sheet is hers (field poses, sword swings, pyjamas): an
+-- index is only rewritten
 -- where that sheet holds the main sheet's colour, so sheets with another layout keep theirs.
 -- Not covered: portraits (HUD face, dialogue, menus) — 24-bit paintings, not palette ramps.
 local sprites, res, cfg = mod.game.sprites, mod.res, mod.config
@@ -92,6 +93,7 @@ end
 
 -- ── the sheets ──
 local PAL = 0x20      -- 256 x BGRA palette in a sheet's DATA
+local SKIN = R(32, 35)
 local function pal_rgb(blob, i) local b, g, r = blob:byte(PAL + 4 * i + 1, PAL + 4 * i + 3); return r, g, b end
 local sheets = {}     -- char key -> { {res, module, blob, banks = {...}}, ... }
 local ref = {}        -- char key -> main sheet blob
@@ -115,11 +117,15 @@ local function scan()
     if blob and #blob > 0x460 then
       for _, c in ipairs(CHARS) do
         local rb = ref[c.key]
-        local ok = rb ~= nil
-        for _, ix in ipairs(cat(c.parts.hair, c.parts.eyes)) do
-          if ok and blob:sub(PAL + 4 * ix + 1, PAL + 4 * ix + 3) ~= rb:sub(PAL + 4 * ix + 1, PAL + 4 * ix + 3) then ok = false end
+        local function same(ixs)
+          for _, ix in ipairs(ixs) do
+            if blob:sub(PAL + 4 * ix + 1, PAL + 4 * ix + 3) ~= rb:sub(PAL + 4 * ix + 1, PAL + 4 * ix + 3) then return false end
+          end
+          return true
         end
-        if ok then s.blob = blob; table.insert(sheets[c.key], s); n = n + 1; break end
+        -- hers = her hair + eyes, and her skin or her headwear (townsfolk share the brown hair ramp; pyjama sheets
+        -- have a paler skin or no hat)
+        if rb and same(cat(c.parts.hair, c.parts.eyes)) and (same(SKIN) or same(c.parts.head)) then s.blob = blob; table.insert(sheets[c.key], s); n = n + 1; break end
       end
     end
   end
