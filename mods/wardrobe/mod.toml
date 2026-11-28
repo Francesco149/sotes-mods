@@ -1,7 +1,7 @@
 [mod]
 id          = "wardrobe"
 name        = "Wardrobe"
-version     = "0.2.0"
+version     = "0.3.0"
 description = "Recolour Arche, Sana and Stella: hair, eyes, headwear, clothes, accent and boots, each Original or a colour from a curated list, or a whole-outfit preset. A Wardrobe page in the game's own Options (title and in-game); every field sprite sheet of the character is recoloured (her palette, retail's own decode). Render-only."
 authors     = ["Francesco149"]
 target_games = ["sotes_en"]
