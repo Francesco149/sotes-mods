@@ -6,7 +6,7 @@
     "homepage": "https://github.com/Francesco149/sotes-mods",
     "maintainer": "Francesco149"
   },
-  "_note": "autoload, dashboard, trainer, recettear and testroom have loader-based releases (tags <id>-<version>, assets hosted on this repo's GitHub releases); ennse_voice is still being ported, so its versions[] stays empty until released. Convention: each mod releases under a `<id>-<version>` git tag on this repo, but a download `url` may point anywhere — a source repo can be registry-only and host files elsewhere. Schema: sotes-mod-loader/docs/REGISTRY.md.",
+  "_note": "autoload, dashboard, trainer, recettear, testroom, display and wardrobe have loader-based releases (tags <id>-<version>, assets hosted on this repo's GitHub releases); ennse_voice is still being ported, so its versions[] stays empty until released. Convention: each mod releases under a `<id>-<version>` git tag on this repo, but a download `url` may point anywhere — a source repo can be registry-only and host files elsewhere. Schema: sotes-mod-loader/docs/REGISTRY.md.",
   "mods": [
     {
       "id": "autoload",
@@ -66,6 +66,29 @@
               "dest": "mods/dashboard/mod.toml",
               "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.0/mod.toml",
               "sha256": "4a201c3715b3a6f911a544a3432850f76d46227a4ed67402fae81a896de1af77",
+              "size": 768
+            }
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "released": "2026-11-29",
+          "notes": "The Modules panel starts collapsed; combat stats read effective/base, as on the status screen.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/dashboard/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.1/init.lua",
+              "sha256": "bde415f536091f7ddee9ad84b7f56f6893a3440b45ac41bf887d98cd8bef7144",
+              "size": 4004
+            },
+            {
+              "kind": "download",
+              "dest": "mods/dashboard/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.1/mod.toml",
+              "sha256": "ef23bb06a70f50dc2be847103bac3d21c26d1a6178d1aebc750c19c6c8eefad1",
               "size": 768
             }
           ]
@@ -206,6 +229,70 @@
               "url": "https://github.com/Francesco149/sotes-mods/releases/download/testroom-0.4.1/cube.bmp",
               "sha256": "9a802f205f2eb1200ffdecf7d07c0f8637e96bbee5f88d0e992b618e8e6be65e",
               "size": 308278
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "name": "Display Settings",
+      "description": "A Display Settings page in the game's own Options (title and in-game): display mode, window size, scaling, widescreen aspect ratio, HUD position, frame rate (smoothed above 60) and VSync. Applied at start.",
+      "keywords": ["display", "widescreen", "refresh", "fps", "vsync", "window", "qol"],
+      "target_games": ["sotes_en"],
+      "versions": [
+        {
+          "version": "0.1.0",
+          "released": "2026-11-29",
+          "notes": "First release. Needs loader api 1.14 (the 2026-11-29 nightly or newer). Widescreen on the game's own renderer, frame rates above 60 (interpolated; game speed unchanged), window size / scaling / HUD position, all from a page in the game's Options.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/display/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/display-0.1.0/init.lua",
+              "sha256": "de01a3f55939100a445619016d35125cf08fdad877c8052ce66d039c656f5ae0",
+              "size": 5622
+            },
+            {
+              "kind": "download",
+              "dest": "mods/display/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/display-0.1.0/mod.toml",
+              "sha256": "f573d64f6f1644cbb24a9a5007809ad1e161390ce08f00e5287812dfa2f71510",
+              "size": 1392
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "description": "Recolour Arche, Sana and Stella: hair, eyes, headwear, clothes, accent and boots, or a whole-outfit preset, from a Wardrobe page in the game's own Options with a live preview. Every field sprite of the character is recoloured. Render-only.",
+      "keywords": ["wardrobe", "recolour", "outfit", "cosmetic", "sprites"],
+      "target_games": ["sotes_en"],
+      "versions": [
+        {
+          "version": "0.3.0",
+          "released": "2026-11-29",
+          "notes": "First release. Needs loader api 1.15 (the 2026-11-29 nightly or newer). Per-region colours or 8 whole-outfit presets, live preview on the page.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/wardrobe/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/wardrobe-0.3.0/init.lua",
+              "sha256": "e33ea7edaeab539d07405c2c9362e4e8f4de0dc1ce730492e6297a06b59a0819",
+              "size": 17844
+            },
+            {
+              "kind": "download",
+              "dest": "mods/wardrobe/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/wardrobe-0.3.0/mod.toml",
+              "sha256": "0d273ba5a99ee72728885a2213cf53ef9da1cb48a8114e1b7ba1829e30f4e475",
+              "size": 972
             }
           ]
         }
