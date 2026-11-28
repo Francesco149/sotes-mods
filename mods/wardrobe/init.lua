@@ -233,4 +233,26 @@ local page, err = native.page{
   on_cancel = function() load_state(); apply_all() end,
 }
 if not page then mod.log("Options page not added: " .. tostring(err)) end
+
+-- ── live preview: the chosen character standing (both facings) at the right of the page, recoloured as you step ──
+local function main_bank(c)
+  for _, sh in ipairs(sheets[c.key] or {}) do if sh.res == c.res then return sh.banks[1] end end
+end
+local PREVIEW = { x = 512, y = 92, gap = 92 }   -- 640 x 480 UI coordinates: the page window's right column
+if mod.gfx and mod.gfx.blit and page then
+  local t, hz = 0, 60
+  mod.on_frame(function()
+    local st = native.status and native.status()
+    if not (st and st.open == "wardrobe") or st.popup then return end   -- (not over a choice list)
+    local c = char()
+    local b = main_bank(c)
+    if not b then return end
+    local info = sprites.bank(b)
+    t = t + 1
+    if t % 30 == 1 then hz = math.max(30, (mod.gfx.info().present_fps or 60)) end
+    local f = math.floor(t * 5 / hz) % 4                   -- the idle breath: frames 0..3, 5 a second
+    mod.gfx.blit(b, f, PREVIEW.x, PREVIEW.y)
+    mod.gfx.blit(b, f + (info and info.mirror or 0), PREVIEW.x, PREVIEW.y + PREVIEW.gap)   -- facing left
+  end)
+end
 _G.wardrobe = { state = state, apply_all = apply_all, sheets = sheets }
