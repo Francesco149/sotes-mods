@@ -11,6 +11,8 @@ hashes; the launcher then verifies every downloaded file against the pinned `sha
 
 ## Showcase
 
+https://github.com/user-attachments/assets/143d8db0-a150-42c3-84ee-30578474956f
+
 What the loader's content API can do today. Both mods below are Lua only, ship none of either game's
 files, and load side by side. Screenshots are from the English Special Edition on Windows (the setup
 prompt is from a Wine run).
