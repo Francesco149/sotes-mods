@@ -331,13 +331,13 @@ def main():
     ap.add_argument("--only", help="render one segment (name prefix) and stop")
     ap.add_argument("--copies", action="store_true", help="only re-encode the small copies from the existing master")
     # cut points that depend on the capture (seconds into the clip)
-    # (the 2026-11-28 full-speed capture, one frame per tick: owner's box, slot 8; 16:9 on at clip frame 141)
+    # (the 2026-11-29 capture, loader 098fb97 — wide view centres the leader; one frame per tick: owner's box, slot 8; 16:9 on at clip frame 141; same frame counts as 2026-11-28)
     for name, st, ln in (("title", 16.0, 7.5), ("wide", 0.3, 6.8), ("display", 0.3, 5.8), ("wpage", 0.5, 10.0),
                          ("wardrobe", 0.0, 6.7), ("branch", 0.5, 7.6), ("hall", 3.0, 8.5), ("outro", 0.0, 7.1)):
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
     ap.add_argument("--wide-switch", type=float, default=1.95, help="when 16:9 comes on in the wide clip (s, after the start)")
-    ap.add_argument("--arche", type=int, nargs=2, default=(870, 690), help="Arche's feet-ish centre in the wardrobe clip (1080p)")
+    ap.add_argument("--arche", type=int, nargs=2, default=(969, 694), help="Arche's feet-ish centre in the wardrobe clip (1080p; the leader-centred wide camera, loader 098fb97)")
     a = ap.parse_args()
     if a.copies:
         final = os.path.join(a.outdir, "showcase_1080p60.mp4")

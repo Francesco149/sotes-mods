@@ -10,7 +10,7 @@ derived from the game is committed.
    under wine first with `video.step=6` (every 6th frame) and contact sheets — then delete the raw `.rgb` files.
 2. **Music**: BGM 60 (Loch Carudale) = DATA 24001 in the user's `sotesp.dll` (a WMA); convert to wav.
 3. **Edit**: `tools/showcase/showcase.py CLIPS CAMERA.MOV MUSIC.wav [--preview] [--only SEG]` — cut points for the
-   2026-11-28 capture are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
+   2026-11-29 capture (loader 098fb97, leader-centred wide camera) are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
    (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses).
 
 Plan pitfalls (each cost a dry run):
