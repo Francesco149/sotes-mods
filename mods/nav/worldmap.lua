@@ -76,9 +76,11 @@ local function land_field(x, y)
     local dx, dy = (x - n[1]) / 54, (y - n[2]) / 48
     s = s + 1 / (1 + dx * dx + dy * dy)
   end
-  local ex, ey = min(x, W - 1 - x) / 70, min(y, H - 1 - y) / 60      -- the sea closes in at the sheet's edges
-  local e = min(1, min(ex, ey))
-  return (s + (fbm(x / 60, y / 60, 4) - 0.5) * 1.1) * (0.35 + 0.65 * e)
+  -- the sea closes in on an irregular oval (bays and capes from a slow noise on the radius)
+  local dx, dy = (x - W / 2) / (W * 0.47), (y - H / 2 - 8) / (H * 0.45)
+  local d = sqrt(dx * dx + dy * dy) + (fbm(x / 110 + 31, y / 110 + 17, 3) - 0.5) * 0.45
+  local e = max(0, min(1, (1.0 - d) / 0.22))
+  return (s + (fbm(x / 60, y / 60, 4) - 0.5) * 1.1) * (0.2 + 0.8 * e)
 end
 local function lake_field(x, y)
   local dx, dy = (x - LAKE[1]) / LAKE[3], (y - LAKE[2]) / LAKE[4]
