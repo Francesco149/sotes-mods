@@ -175,8 +175,9 @@ local function step_done(s, f)
   if s.story_after and (f[STORY] or 0) >= s.story_after then return true end
   if not s.done or #s.done == 0 then return false end
   for _, d in ipairs(s.done) do
-    local v = f[d[1]]
-    if d[2] == nil then if not v or v == 0 then return false end
+    local v = f[d[1]] or 0
+    if d[2] == nil then if v == 0 then return false end
+    elseif d[3] == '>=' then if v < d[2] then return false end
     elseif v ~= d[2] then return false end
   end
   return true
@@ -374,7 +375,9 @@ local function hint_text()
   if not s then return nil end
   local txt = s.text
   if not txt or txt == '' then
-    if s.room and s.room ~= st.room then
+    if s.room and floor(s.room / 1000) == floor(st.room / 1000) and s.room ~= st.room then
+      txt = 'Keep going through ' .. group_name(floor(s.room / 1000))
+    elseif s.room and s.room ~= st.room then
       txt = 'Go to ' .. group_name(floor(s.room / 1000))
     else
       txt = 'Look around here'

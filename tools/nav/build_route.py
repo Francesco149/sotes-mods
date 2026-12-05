@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """build_route.py — the nav mod's route data from full-playthrough scans.
 
-Input: `rd scan` dumps of OpenSummoners' verified story scenarios (EN-old, rhost), one per leaf, columns
-room story script lx ly fcount lastid lastval [party lid], one row per 4 frames (scan_one.sh in this dir).
+Input: scan_full.py's per-leaf scans (scans3) of OpenSummoners' verified story scenarios (EN-old, rhost): one row per 4
+frames (room story script lx ly leader fcount + every story flag's value).
 Output: milestones.json (every story-flag change with where it was triggered: review / curation input) and the
 walked-door edge list.  Facts only (room ids, coordinates, flag ids) — nothing of the game's data.
 
@@ -17,25 +17,42 @@ STORY = 100100101
 
 
 def parse(path):
-    rows, cols = [], None
+    """scan_full.py's LEAF.txt + LEAF.json → rows with every story flag's value {id: v}: the counters (final value not
+    0 / 1) from their packed columns, the rest = their final value for each entry the table has at that row (a 0/1
+    flag only appears by being appended; the last-entry columns confirm it)"""
+    meta = json.load(open(path[:-4] + ".json"))
+    ids, fin, packs = meta["ids"], meta["final"], meta["packs"]
+    tracked = {i for p in packs for i in p}
+    nb = len(meta["base"])
+    rows = []
+    run = {}                                    # no final table (the leaf ends off-world): appends seen so far
     for line in open(path):
         t = line.split()
-        if not t:
+        if not t or not t[0].isdigit():
             continue
-        if t[0] == "frame":
-            cols = len(t)
+        v = [int(float(x)) for x in t]
+        f, room, story, script, x, y, lid, fc, last_id, last_val = v[:10]
+        if not ids:
+            if fc and last_id:
+                run[last_id] = last_val
+            flags = dict(run)
+            flags[100100101] = story
+            rows.append(dict(f=f, room=room, story=story, script=script, x=x, y=y, leader=lid, fc=fc, flags=flags,
+                             last=(last_id, last_val)))
             continue
-        if cols is None or not t[0].lstrip("-").isdigit():
-            continue
-        try:
-            v = [int(x) for x in t[:11]]
-        except ValueError:
-            continue
-        while len(v) < 11:
-            v.append(0)
-        rows.append(dict(f=v[0], room=v[1], story=v[2], script=v[3], x=v[4], y=v[5], fc=v[6], lid=v[7], lval=v[8],
-                         party=v[9], leader=v[10]))
+        flags = {ids[i]: fin[i] for i in range(min(fc, len(ids))) if i not in tracked and fin[i]}
+        for col, p in zip(v[1 + nb:], packs):
+            for i in p:                         # balanced base-10000 digits
+                d = (col + 5000) % 10000 - 5000
+                if d and i < fc:
+                    flags[ids[i]] = d
+                col = (col - d) // 10000
+        rows.append(dict(f=f, room=room, story=story, script=script, x=x, y=y, leader=lid, fc=fc, flags=flags,
+                         last=(last_id, last_val)))
     return rows
+
+
+IGNORE = {100100102}            # the time of day: not progress
 
 
 def milestones(rows, leaf):
@@ -50,13 +67,14 @@ def milestones(rows, leaf):
             walked = last_free is not None and last_free["room"] == prev["room"]
             edges.append((prev["room"], r["room"], walked, r["f"], leaf))
         load = prev and (prev["fc"] == 0 or abs(r["fc"] - prev["fc"]) > 3)      # a save loaded: the whole table at once
-        if prev and not load and (r["story"], r["fc"], r["lid"], r["lval"]) != (prev["story"], prev["fc"], prev["lid"], prev["lval"]):
-            trig = last_free or prev
-            kind = "story" if r["story"] != prev["story"] else ("new" if r["fc"] > prev["fc"] else "set")
-            out.append(dict(leaf=leaf, f=r["f"], kind=kind, story=r["story"], story_was=prev["story"],
-                            flag=r["lid"], val=r["lval"], fc=r["fc"],
-                            room=trig["room"], x=trig["x"], y=trig["y"], at_room=r["room"],
-                            in_event=r["script"] == 1 or prev["script"] == 1, party=r["party"], leader=r["leader"]))
+        if prev and not load and r["flags"] != prev["flags"]:
+            ch = {k: v for k, v in r["flags"].items() if prev["flags"].get(k) != v and k not in IGNORE}
+            ch.update({k: 0 for k in prev["flags"] if k not in r["flags"] and k not in IGNORE})
+            if ch:
+                trig = last_free or prev
+                out.append(dict(leaf=leaf, f=r["f"], story=r["story"], story_was=prev["story"], changes=ch,
+                                room=trig["room"], x=trig["x"], y=trig["y"], trig_f=trig["f"], at_room=r["room"],
+                                in_event=r["script"] == 1 or prev["script"] == 1, leader=r["leader"]))
         if r["script"] == 0:
             last_free = r
         prev = r
@@ -77,7 +95,7 @@ def main():
             continue
         ms, es = milestones(parse(p), leaf)
         for m in ms:
-            sig = (m["story"], m["flag"], m["val"], m["fc"])
+            sig = (m["story"], tuple(sorted(m["changes"].items())))
             if sig in seen:          # a leaf replays its chain's earlier legs: keep the first sighting
                 continue
             seen.add(sig)
@@ -87,10 +105,7 @@ def main():
             e["walked" if walked else "scripted"] += 1
     json.dump(allm, open(os.path.join(dst, "milestones.json"), "w"), indent=0)
     json.dump(sorted(alle.values(), key=lambda e: (e["a"], e["b"])), open(os.path.join(dst, "edges.json"), "w"), indent=0)
-    ks = {}
-    for m in allm:
-        ks[m["kind"]] = ks.get(m["kind"], 0) + 1
-    print(f"{len(allm)} milestones {ks}; {len(alle)} room transitions")
+    print(f"{len(allm)} milestones; {len(alle)} room transitions")
 
 
 if __name__ == "__main__":
