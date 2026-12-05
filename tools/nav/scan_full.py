@@ -55,10 +55,31 @@ def main():
         print(f"WARN {leaf}: {len(track)} counters, tracking the first {2 * (32 - len(base))}")
         packs = packs[:32 - len(base)]
     cols = base + ["+".join((f"{10000 ** j}*" if j else "") + f"s32(flags+{12 * i + 4})" for j, i in enumerate(p)) for p in packs]
-    rc, out = rd("scan", run, "--from", "1", "--watch", ",".join(cols), "--every", "4", "--fresh")
-    lines = [l for l in out.splitlines() if l.startswith("scan ") or re.match(r"\s+\d+ ", l)]
-    if rc or not lines or not lines[0].startswith("scan "):
-        return print(f"FAIL scan {leaf}: {out[-600:]}")
+    split = int(os.environ.get("NAV_SPLIT", "1"))
+    if split > 1:                       # long leaves: frame ranges sampled side by side (each replays to its start)
+        total = json.load(open(os.path.join("/mnt/ephemeral/opensummoners/drive/runs", run, "meta.json"))).get("frame") or 0
+        if not total:
+            mv = open(os.path.join("/mnt/ephemeral/opensummoners/drive/runs", run, "movie.jsonl")).read()
+            total = max(int(x) for x in re.findall(r'"frame":\s*(\d+)', mv) or ["0"])
+        from concurrent.futures import ThreadPoolExecutor
+        cuts = [1 + (total - 1) * k // split for k in range(split)] + [total]
+        cuts = [c - (c - 1) % 4 for c in cuts[:-1]] + [total]
+        def part(k):
+            return rd("scan", run, "--from", str(cuts[k]), "--to", str(cuts[k + 1] - 1 if k < split - 1 else total),
+                      "--watch", ",".join(cols), "--every", "4", "--fresh")
+        with ThreadPoolExecutor(split) as ex:
+            res = list(ex.map(part, range(split)))
+        lines = []
+        for k, (rc, out) in enumerate(res):
+            ls = [l for l in out.splitlines() if l.startswith("scan ") or re.match(r"\s+\d+ ", l)]
+            if rc or not ls or not ls[0].startswith("scan "):
+                return print(f"FAIL scan {leaf} part {k}: {out[-600:]}")
+            lines += ls if k == 0 else ls[1:]
+    else:
+        rc, out = rd("scan", run, "--from", "1", "--watch", ",".join(cols), "--every", "4", "--fresh")
+        lines = [l for l in out.splitlines() if l.startswith("scan ") or re.match(r"\s+\d+ ", l)]
+        if rc or not lines or not lines[0].startswith("scan "):
+            return print(f"FAIL scan {leaf}: {out[-600:]}")
     open(txt + ".tmp", "w").write("\n".join(lines) + "\n")
     os.replace(txt + ".tmp", txt)
     meta.update(packs=packs, base=base, scheme=3)
