@@ -175,10 +175,16 @@ local function step_done(s, f)
   if s.story_after and (f[STORY] or 0) >= s.story_after then return true end
   if not s.done or #s.done == 0 then return false end
   for _, d in ipairs(s.done) do
+    if d[1] == 'area' then                     -- {'area', room}: the room was visited (its area state)
+      local ok, v = pcall(game.flags.area.get, d[2])
+      if not ok or not v or v == 0 then return false end
+      goto next
+    end
     local v = f[d[1]] or 0
     if d[2] == nil then if v == 0 then return false end
     elseif d[3] == '>=' then if v < d[2] then return false end
     elseif v ~= d[2] then return false end
+    ::next::
   end
   return true
 end
