@@ -1,0 +1,323 @@
+-- worldmap.lua — the Navigator's world map: painted once (procedurally, in a hand-painted parchment style) the
+-- first time it opens, then drawn with the live markers: where you are, the objective, the route between them.
+-- The game has no world map of its own (and none was ever published), so the layout is ours: each area sits where
+-- the game's doors say it is (an exit at a room's west end leads west, ...), roads = the area table's exits.
+local mod = ...
+local floor, min, max, abs, sqrt, sin, cos, pi = math.floor, math.min, math.max, math.abs, math.sqrt, math.sin, math.cos, math.pi
+local bit = require('bit')
+
+-- area group -> {x, y (640 x 480 canvas), kind, label (nil = the game's own area title)}
+local NODES = {
+  [210] = { 384, 262, 'town' },
+  [250] = { 362, 196, 'shrine' },
+  [225] = { 440, 266, 'road' },
+  [230] = { 492, 250, 'school' },
+  [235] = { 546, 258, 'road' },
+  [240] = { 598, 212, 'cave' },
+  [245] = { 612, 176, 'cave', 'Cave Depths' },
+  [340] = { 540, 322, 'road' },
+  [350] = { 494, 364, 'cave' },
+  [345] = { 584, 352, 'valley' },
+  [360] = { 574, 412, 'town' },
+  [370] = { 620, 446, 'cave' },
+  [380] = { 626, 396, 'shrine' },
+  [260] = { 296, 250, 'road' },
+  [410] = { 286, 168, 'tower' },
+  [330] = { 222, 214, 'cave' },
+  [265] = { 196, 282, 'road' },
+  [270] = { 262, 344, 'town' },
+  [320] = { 318, 396, 'cave' },
+  [280] = { 214, 382, 'road', 'Barness Hills' },
+  [290] = { 168, 414, 'cave' },
+  [300] = { 104, 262, 'city' },
+  [310] = { 92, 208, 'manor' },
+  [390] = { 52, 182, 'grave' },
+  [400] = { 40, 146, 'cave' },
+  [420] = { 140, 150, 'road' },
+  [430] = { 82, 106, 'fort' },
+  [440] = { 182, 82, 'tower' },
+  [450] = { 470, 110, 'tower' },
+  [980] = { 404, 304, 'cave' },
+}
+local LAKE = { 214, 318, 52, 30 }               -- Loch Carudale: centre, radii
+local W, H = 640, 480
+-- the layout above is drawn on a 40..626 x 82..446 sheet: fit it inside the margins (room for labels + the sea)
+do
+  local function fx(x) return floor(92 + (x - 40) * (456 / 586) + 0.5) end
+  local function fy(y) return floor(84 + (y - 82) * (312 / 364) + 0.5) end
+  for _, n in pairs(NODES) do n[1], n[2] = fx(n[1]), fy(n[2]) end
+  LAKE[1], LAKE[2], LAKE[3], LAKE[4] = fx(LAKE[1]), fy(LAKE[2]), floor(LAKE[3] * 0.8), floor(LAKE[4] * 0.86)
+end
+
+-- ── noise ──
+local function hash(x, y)
+  local h = bit.bxor(x * 374761393, y * 668265263)
+  h = bit.bxor(h, bit.rshift(h, 13)) * 1274126177
+  return bit.band(bit.bxor(h, bit.rshift(h, 16)), 0xffff) / 65535
+end
+local function vnoise(x, y)
+  local xi, yi = floor(x), floor(y)
+  local xf, yf = x - xi, y - yi
+  local u, v = xf * xf * (3 - 2 * xf), yf * yf * (3 - 2 * yf)
+  local a, b, c, d = hash(xi, yi), hash(xi + 1, yi), hash(xi, yi + 1), hash(xi + 1, yi + 1)
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+end
+local function fbm(x, y, oct)
+  local s, a, f, n = 0, 0.5, 1, 0
+  for _ = 1, oct or 4 do s = s + a * vnoise(x * f, y * f); n = n + a; a = a * 0.5; f = f * 2.03 end
+  return s / n
+end
+
+-- ── the painted base ──
+local base
+local function land_field(x, y)
+  local s = 0
+  for _, n in pairs(NODES) do
+    local dx, dy = (x - n[1]) / 54, (y - n[2]) / 48
+    s = s + 1 / (1 + dx * dx + dy * dy)
+  end
+  local ex, ey = min(x, W - 1 - x) / 70, min(y, H - 1 - y) / 60      -- the sea closes in at the sheet's edges
+  local e = min(1, min(ex, ey))
+  return (s + (fbm(x / 60, y / 60, 4) - 0.5) * 1.1) * (0.35 + 0.65 * e)
+end
+local function lake_field(x, y)
+  local dx, dy = (x - LAKE[1]) / LAKE[3], (y - LAKE[2]) / LAKE[4]
+  return 1 - sqrt(dx * dx + dy * dy) + (fbm(x / 25 + 40, y / 25, 3) - 0.5) * 0.5
+end
+local function mix(a, b, t) return a + (b - a) * t end
+
+local function paint()
+  local img = mod.image.new(W, H)
+  local px = img.px
+  local land = {}
+  for y = 0, H - 1 do
+    for x = 0, W - 1 do
+      local L = land_field(x, y)
+      local lk = lake_field(x, y)
+      land[y * W + x] = (L > 1.0 and lk < 0) and 1 or 0
+    end
+  end
+  for y = 0, H - 1 do
+    for x = 0, W - 1 do
+      local i = y * W + x
+      local grain = fbm(x / 3, y / 3, 2)
+      local cloud = fbm(x / 90 + 7, y / 90, 4)
+      -- parchment
+      local r, g, b = 232 + 14 * cloud, 214 + 12 * cloud, 172 + 8 * cloud
+      local L = land[i] == 1
+      -- distance-ish to the coast: count land in a small neighbourhood (watercolor edge darkening)
+      local edge = 0
+      for _, d in ipairs({ { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 4, 0 }, { -4, 0 }, { 0, 4 }, { 0, -4 } }) do
+        local xx, yy = x + d[1], y + d[2]
+        if xx >= 0 and yy >= 0 and xx < W and yy < H and land[yy * W + xx] ~= land[i] then edge = edge + 1 end
+      end
+      if L then
+        local t = fbm(x / 40 + 3, y / 40 + 9, 4)
+        r, g, b = mix(r, mix(176, 140, t), 0.55), mix(g, mix(196, 170, t), 0.55), mix(b, mix(120, 96, t), 0.55)
+        if edge > 0 then r, g, b = r * 0.78, g * 0.74, b * 0.66 end        -- the inked coast
+      else
+        local t = fbm(x / 50 + 11, y / 50 + 2, 4)
+        local wr, wg, wb = mix(150, 120, t), mix(190, 170, t), mix(196, 186, t)
+        r, g, b = mix(r, wr, 0.55), mix(g, wg, 0.55), mix(b, wb, 0.55)
+        if edge > 0 then r, g, b = r * 0.86, g * 0.9, b * 0.94 end
+        -- ripple strokes near the coast
+        if edge == 0 and hash(floor(x / 9), floor(y / 5)) > 0.93 and (x % 9) < 5 and (y % 5) == 0 then
+          r, g, b = r * 0.88, g * 0.92, b * 0.96
+        end
+      end
+      local k = (grain - 0.5) * 18
+      -- vignette + burnt edge
+      local ex, ey = min(x, W - 1 - x) / 40, min(y, H - 1 - y) / 40
+      local v = min(1, min(ex, ey))
+      local burn = (1 - v) * (0.55 + 0.45 * fbm(x / 14, y / 14, 3))
+      r, g, b = (r + k) * (1 - burn * 0.55), (g + k) * (1 - burn * 0.62), (b + k) * (1 - burn * 0.75)
+      local p = i * 4
+      px[p], px[p + 1], px[p + 2], px[p + 3] = max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), 255
+    end
+  end
+  local function put(x, y, r, g, b, a)
+    x, y = floor(x), floor(y)
+    if x < 0 or y < 0 or x >= W or y >= H then return end
+    local p = (y * W + x) * 4
+    local t = (a or 255) / 255
+    px[p] = px[p] + (r - px[p]) * t; px[p + 1] = px[p + 1] + (g - px[p + 1]) * t; px[p + 2] = px[p + 2] + (b - px[p + 2]) * t
+  end
+  local function disc(cx, cy, rad, r, g, b, a)
+    for y = floor(cy - rad), floor(cy + rad) do
+      for x = floor(cx - rad), floor(cx + rad) do
+        local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+        if d <= rad then put(x, y, r, g, b, (a or 255) * min(1, rad - d + 0.5)) end
+      end
+    end
+  end
+  local function is_land(x, y)
+    x, y = floor(x), floor(y)
+    return x >= 0 and y >= 0 and x < W and y < H and land[y * W + x] == 1
+  end
+  local function near_node(x, y, r)
+    for _, n in pairs(NODES) do if abs(x - n[1]) < r and abs(y - n[2]) < r * 0.8 then return true end end
+    return false
+  end
+  -- mountains: painted ridges on the high ground (north and the east cave range)
+  for k = 1, 340 do
+    local x, y = hash(k, 1) * W, hash(k, 2) * H
+    local hi = fbm(x / 120 + 5, y / 120 + 5, 3) + (1 - y / H) * 0.35 + (x > 560 and y < 260 and 0.3 or 0)
+    if hi > 0.82 and is_land(x, y) and is_land(x, y + 10) and not near_node(x, y, 26) then
+      local s = 6 + hash(k, 3) * 7
+      for yy = 0, floor(s) do
+        local half = yy * 0.9
+        for xx = -floor(half), floor(half) do
+          local shade = xx < 0 and 0.82 or 1.0
+          put(x + xx, y - s + yy, 150 * shade, 128 * shade, 100 * shade, 230)
+        end
+        put(x - half, y - s + yy, 90, 66, 44, 255); put(x + half, y - s + yy, 90, 66, 44, 255)
+      end
+      for xx = -2, 2 do put(x + xx * 0.5, y - s + 1, 250, 248, 240, 200) end    -- snow cap
+    end
+  end
+  -- forests: clusters of round painted trees
+  for k = 1, 900 do
+    local x, y = hash(k, 11) * W, hash(k, 12) * H
+    local f = fbm(x / 70 + 21, y / 70 + 3, 3)
+    if f > 0.56 and is_land(x, y) and not near_node(x, y, 18) then
+      local s = 2.2 + hash(k, 13) * 1.8
+      disc(x + 0.8, y + 1.2, s, 60, 70, 40, 90)
+      disc(x, y, s, 92 + 30 * hash(k, 14), 128 + 24 * hash(k, 15), 70, 235)
+      put(x - s * 0.4, y - s * 0.4, 160, 190, 120, 200)
+    end
+  end
+  base = { img = img, put = put, disc = disc }
+  return base
+end
+
+-- ── icons (painted per frame from fills: cheap and crisp) ──
+local function icon(gfx, kind, x, y)
+  local F = gfx.fill
+  local dk = { 70, 44, 24 }
+  if kind == 'town' or kind == 'city' or kind == 'school' or kind == 'manor' then
+    local n = kind == 'city' and 3 or (kind == 'town' and 2 or 1)
+    for i = 0, n - 1 do
+      local hx = x - n * 5 + i * 10 + 1
+      F(hx - 1, y - 5, 10, 9, dk[1], dk[2], dk[3], 255)
+      F(hx, y - 4, 8, 7, 236, 226, 200, 255)
+      F(hx + 3, y - 1, 2, 4, dk[1], dk[2], dk[3], 255)
+      for r = 0, 4 do F(hx + 4 - r - 1, y - 6 - (4 - r), (r + 1) * 2 + 2, 1, kind == 'school' and 70 or 170, kind == 'school' and 90 or 60, kind == 'school' and 160 or 50, 255) end
+    end
+  elseif kind == 'tower' or kind == 'fort' then
+    F(x - 4, y - 14, 9, 18, dk[1], dk[2], dk[3], 255)
+    F(x - 3, y - 13, 7, 16, 200, 190, 170, 255)
+    F(x - 5, y - 16, 11, 3, dk[1], dk[2], dk[3], 255)
+    F(x - 1, y - 9, 2, 3, dk[1], dk[2], dk[3], 255)
+  elseif kind == 'cave' or kind == 'valley' then
+    F(x - 8, y - 6, 17, 10, dk[1], dk[2], dk[3], 255)
+    F(x - 7, y - 5, 15, 8, 150, 130, 104, 255)
+    F(x - 3, y - 2, 7, 6, 30, 20, 14, 255)
+  elseif kind == 'shrine' then
+    F(x - 7, y - 8, 15, 2, 170, 50, 40, 255)
+    F(x - 5, y - 6, 2, 10, 170, 50, 40, 255)
+    F(x + 4, y - 6, 2, 10, 170, 50, 40, 255)
+    F(x - 6, y - 4, 13, 1, 170, 50, 40, 255)
+  elseif kind == 'grave' then
+    F(x - 3, y - 7, 7, 9, dk[1], dk[2], dk[3], 255)
+    F(x - 2, y - 6, 5, 8, 190, 190, 184, 255)
+  else                                            -- a road / wilderness: a waypost dot
+    F(x - 2, y - 2, 5, 5, dk[1], dk[2], dk[3], 255)
+    F(x - 1, y - 1, 3, 3, 230, 210, 160, 255)
+  end
+end
+
+local function line(gfx, x0, y0, x1, y1, r, g, b, a, dash, wdt)
+  local n = max(abs(x1 - x0), abs(y1 - y0))
+  wdt = wdt or 2
+  for i = 0, n, 1 do
+    if not dash or (i % dash) < dash * 0.6 then
+      local t = n > 0 and i / n or 0
+      local wob = sin(i * 0.15 + x0) * 0.8
+      gfx.fill(floor(x0 + (x1 - x0) * t + wob * (y1 - y0) / max(n, 1)), floor(y0 + (y1 - y0) * t - wob * (x1 - x0) / max(n, 1)), wdt, wdt, r, g, b, a)
+    end
+  end
+end
+
+local M = {}
+function M.draw(gfx, vw, nav, st, now)
+  base = base or paint()
+  local ox = floor((vw - W) / 2)
+  if ox > 0 then gfx.fill(0, 0, ox, H, 24, 16, 10, 255); gfx.fill(ox + W, 0, vw - ox - W, H, 24, 16, 10, 255) end
+  gfx.image(base.img, ox, 0)
+  local rooms = nav.rooms()
+  -- roads between connected areas
+  local drawn = {}
+  for k, r in pairs(rooms) do
+    local g = floor(k / 1000)
+    for _, e in ipairs(r.exits or {}) do
+      local h = floor(e.to / 1000)
+      local a, b = NODES[g], NODES[h]
+      local id = min(g, h) .. '-' .. max(g, h)
+      if a and b and g ~= h and not drawn[id] then
+        drawn[id] = true
+        line(gfx, ox + a[1], a[2], ox + b[1], b[2], 120, 84, 50, 200, 7, 2)
+      end
+    end
+  end
+  -- the route to the objective (area by area)
+  local cur = st.room and floor(st.room / 1000)
+  local goal = st.step and st.step.room and floor(st.step.room / 1000)
+  if st.room and st.step and st.step.room then
+    local p = nav.path_to(st.room, st.step.room)
+    if p then
+      local last
+      for _, k in ipairs(p) do
+        local g = floor(k / 1000)
+        if g ~= last and NODES[g] then
+          if last and NODES[last] then
+            local a, b = NODES[last], NODES[g]
+            line(gfx, ox + a[1], a[2], ox + b[1], b[2], 230, 170, 40, 255, 6, 3)
+          end
+          last = g
+        end
+      end
+    end
+  end
+  -- area icons + names
+  for g, n in pairs(NODES) do
+    if rooms and next(rooms) and (nav.names[g] or n[4] or n[3] ~= 'road') then
+      icon(gfx, n[3], ox + n[1], n[2])
+      local label = n[4] or nav.names[g]
+      if label then
+        gfx.text(ox + n[1], n[2] + 6, label, { size = 12, face = 'Georgia', r = 64, g = 38, b = 20, outline = false, align = 'center' })
+      end
+    elseif rooms and next(rooms) then
+      icon(gfx, 'road', ox + n[1], n[2])
+    end
+  end
+  -- you are here: a pulsing red pin
+  if cur and NODES[cur] then
+    local n = NODES[cur]
+    local p = (now % 40) < 20 and 1 or 0
+    gfx.fill(ox + n[1] - 4 - p, n[2] - 26 - p, 9 + 2 * p, 9 + 2 * p, 60, 10, 10, 255)
+    gfx.fill(ox + n[1] - 3 - p, n[2] - 25 - p, 7 + 2 * p, 7 + 2 * p, 220, 40, 40, 255)
+    gfx.fill(ox + n[1], n[2] - 17, 1, 8, 60, 10, 10, 255)
+  end
+  -- the objective: a gold star
+  if goal and NODES[goal] and goal ~= cur then
+    local n = NODES[goal]
+    local s = 5 + ((now % 30) < 15 and 1 or 0)
+    for i = -s, s do
+      local w = s - abs(i)
+      gfx.fill(ox + n[1] - w, n[2] - 30 + i, 2 * w + 1, 1, 250, 200, 40, 255)
+      gfx.fill(ox + n[1] + i, n[2] - 30 - floor(w / 2), 1, w + 1, 250, 200, 40, 255)
+    end
+  end
+  -- cartouche
+  gfx.fill(ox + 222, 12, 196, 30, 70, 44, 24, 230)
+  gfx.fill(ox + 224, 14, 192, 26, 236, 220, 180, 255)
+  gfx.text(ox + 320, 17, 'World Map', { size = 18, face = 'Georgia', r = 70, g = 40, b = 20, outline = false, align = 'center' })
+  -- the hint + legend
+  local hint = st.step and (st.step.text or (st.step.room and ('Go to ' .. nav.group_name(floor(st.step.room / 1000)))))
+  local here = cur and (NODES[cur] and (NODES[cur][4] or nav.names[cur]) or nav.group_name(cur)) or '?'
+  gfx.fill(ox + 20, 440, 600, 26, 30, 20, 10, 170)
+  gfx.text(ox + 30, 445, 'You are in: ' .. here .. (hint and ('     Next: ' .. hint) or ''), { size = 13, r = 255, g = 236, b = 170 })
+  gfx.text(ox + 612, 22, 'M: close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
+end
+M.nodes = NODES
+return M
