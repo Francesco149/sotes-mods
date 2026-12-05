@@ -25,6 +25,8 @@ def main():
                 continue
             grow = k == 100100101 or (102100100 <= k <= 102100199) or v > 1
             done.append("{%d, %d%s}" % (k, v, ", '>='" if grow else ""))
+        if m.get("visit"):
+            done = ["{'area', %d}" % m["visit"]] + (["{100100101, %d, '>='}" % m["story"]] if m["story"] > 0 else [])
         if not done or tuple(done) in seen:     # (a repeat: the same flag state twice)
             continue
         seen.add(tuple(done))

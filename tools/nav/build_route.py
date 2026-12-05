@@ -55,6 +55,37 @@ def parse(path):
 IGNORE = {100100102}            # the time of day: not progress
 
 
+def visits(rows, leaf, seen_rooms):
+    """first visits that mark progress: the first room of a new area group, or a room whose cutscene starts within
+    ~4 s of entering (most scripted beats).  Done in the game = the room's area state (visited) + the story value."""
+    out, groups = [], {r // 1000 for r in seen_rooms}
+    i, n = 0, len(rows)
+    while i < n:
+        r = rows[i]
+        room = r["room"]
+        if room and room not in seen_rooms and (i == 0 or rows[i - 1]["room"] != room):
+            seen_rooms.add(room)
+            j, ev = i, None
+            while j < n and rows[j]["room"] == room and rows[j]["f"] - r["f"] < 240:
+                if rows[j]["script"] == 1 and j > i and rows[j - 1]["script"] == 0:
+                    k = j
+                    while k < n and rows[k]["script"] == 1:
+                        k += 1
+                    if rows[min(k, n - 1)]["f"] - rows[j]["f"] > 240:      # a real scene, not a door's blink
+                        ev = rows[j]
+                    break
+                j += 1
+            new_group = room // 1000 not in groups
+            groups.add(room // 1000)
+            if new_group or ev:
+                at = ev or r
+                out.append(dict(leaf=leaf, f=r["f"], story=r["story"], story_was=r["story"], changes={}, visit=room,
+                                room=room, x=at["x"], y=at["y"], trig_f=at["f"], at_room=room, in_event=bool(ev),
+                                leader=r["leader"]))
+        i += 1
+    return out
+
+
 def milestones(rows, leaf):
     out, edges = [], []
     prev = None
@@ -87,15 +118,17 @@ def main():
     if "--order" in sys.argv:
         order = sys.argv[sys.argv.index("--order") + 1].split(",")
     os.makedirs(dst, exist_ok=True)
-    allm, alle, seen = [], {}, set()
+    allm, alle, seen, seen_rooms = [], {}, set(), set()
     for leaf in order:
         p = os.path.join(src, leaf + ".txt")
         if not os.path.exists(p):
             print(f"missing {leaf}", file=sys.stderr)
             continue
-        ms, es = milestones(parse(p), leaf)
+        rows = parse(p)
+        ms, es = milestones(rows, leaf)
+        ms = sorted(ms + visits(rows, leaf, seen_rooms), key=lambda m: m["f"])
         for m in ms:
-            sig = (m["story"], tuple(sorted(m["changes"].items())))
+            sig = (m["story"], tuple(sorted(m["changes"].items())), m.get("visit"))
             if sig in seen:          # a leaf replays its chain's earlier legs: keep the first sighting
                 continue
             seen.add(sig)
