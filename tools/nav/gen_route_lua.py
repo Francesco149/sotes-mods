@@ -18,6 +18,8 @@ def main():
         t = texts.get(key, "")
         if t is None:
             continue
+        if any(ord(c) > 126 for c in t):       # Lua 5.1 has no \u escapes, and the game's GDI text is ANSI
+            sys.exit(f"{key}: non-ASCII hint {t!r}")
         done = []
         for k, v in sorted(m["changes"].items()):
             k = int(k)

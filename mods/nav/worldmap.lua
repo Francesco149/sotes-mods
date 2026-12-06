@@ -93,6 +93,7 @@ local function paint()
   local px = img.px
   local land = {}
   for y = 0, H - 1 do
+    if y % 16 == 0 then coroutine.yield() end
     for x = 0, W - 1 do
       local L = land_field(x, y)
       local lk = lake_field(x, y)
@@ -100,6 +101,7 @@ local function paint()
     end
   end
   for y = 0, H - 1 do
+    if y % 16 == 0 then coroutine.yield() end
     for x = 0, W - 1 do
       local i = y * W + x
       local grain = fbm(x / 3, y / 3, 2)
@@ -241,8 +243,17 @@ local function line(gfx, x0, y0, x1, y1, r, g, b, a, dash, wdt)
 end
 
 local M = {}
+-- painted in slices (a coroutine, 16 rows a step) from the first frames after load: opening the map never stalls
+local painter
+function M.warm()
+  if base then return true end
+  painter = painter or coroutine.create(paint)
+  local ok, err = coroutine.resume(painter)
+  if not ok then error(err) end
+  return base ~= nil
+end
 function M.draw(gfx, vw, nav, st, now)
-  base = base or paint()
+  while not base do M.warm() end
   local ox = floor((vw - W) / 2)
   if ox > 0 then gfx.fill(0, 0, ox, H, 24, 16, 10, 255); gfx.fill(ox + W, 0, vw - ox - W, H, 24, 16, 10, 255) end
   gfx.image(base.img, ox, 0)
@@ -316,9 +327,11 @@ function M.draw(gfx, vw, nav, st, now)
   gfx.text(ox + 320, 17, 'World Map', { size = 18, face = 'Georgia', r = 70, g = 40, b = 20, outline = false, align = 'center' })
   -- the hint + legend
   local hint = st.step and (st.step.text or (st.step.room and ('Go to ' .. nav.group_name(floor(st.step.room / 1000)))))
+  if hint and goal and goal ~= cur then hint = nav.group_name(goal) .. ': ' .. hint end
   local here = cur and (NODES[cur] and (NODES[cur][4] or nav.names[cur]) or nav.group_name(cur)) or '?'
-  gfx.fill(ox + 20, 440, 600, 26, 30, 20, 10, 170)
-  gfx.text(ox + 30, 445, 'You are in: ' .. here .. (hint and ('     Next: ' .. hint) or ''), { size = 13, r = 255, g = 236, b = 170 })
+  gfx.fill(ox + 20, hint and 424 or 440, 600, hint and 44 or 26, 30, 20, 10, 170)
+  gfx.text(ox + 30, hint and 428 or 445, 'You are in: ' .. here, { size = 13, r = 255, g = 236, b = 170 })
+  if hint then gfx.text(ox + 30, 447, 'Next: ' .. hint, { size = 13, r = 255, g = 214, b = 120 }) end
   gfx.text(ox + 612, 22, 'M: close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
 end
 M.nodes = NODES
