@@ -331,7 +331,7 @@
         {
           "version": "0.1.0",
           "released": "2026-12-06",
-          "notes": "First release. Never get lost: the area to go to next, an arrow toward its door, a minimap of the room and a hand-painted world map (M), from full verified playthroughs. More help only when you ask (H): what to do there, then the solution. Pad (loader 0.1.0 release): View = hints, L3 = world map. The world map is painted once per view width in small slices and cached in mod_data\\\\nav.",
+          "notes": "First release. Never get lost: the area to go to next, an arrow toward its door, a minimap of the room and a hand-painted world map (M), from full verified playthroughs. More help only when you ask (H): what to do there, then the solution. Pad (loader 0.1.0 release): View = hints, L3 = world map. The world map is painted once per view width in small slices and cached in mod_data\\nav.",
           "min_loader": "0.1.0",
           "requires": {},
           "files": [
