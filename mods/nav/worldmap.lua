@@ -543,7 +543,7 @@ function M.draw(gfx, vw, nav, st, now)
   gfx.text(ox + 30, 472 - bh, 'You are in: ' .. here, { size = 13, r = 255, g = 236, b = 170 })
   for i, ln in ipairs(lines) do gfx.text(ox + 30, 472 - bh + 19 * i, ln, { size = 13, r = 255, g = 214, b = 120 }) end
   if keyh then gfx.text(ox + 612, 472 - bh, keyh, { size = 11, align = 'right', r = 200, g = 190, b = 160, bold = false }) end
-  gfx.text(ox + 612, 22, 'M: close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
+  gfx.text(ox + 612, 22, (nav.key_name and nav.key_name('M', 'L3') or 'M') .. ': close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
 end
 M.nodes = NODES
 return M

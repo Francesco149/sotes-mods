@@ -397,6 +397,23 @@ end
 
 -- the hint lines for the current level: {main, sub, key hint}
 --   0: the area only ("Next: Barness Village");  1: the goal (no solutions) + the route;  2: the detail (solution)
+-- the pad (the Steam Deck has no keyboard): View = H (hints), L3 = M (world map) — buttons the SE leaves unbound.
+-- mod.input.gamepad() is loader API 1.17 (XInput); older loaders: keyboard only.
+local pad_was = 0
+local pad_used = false
+local function pad_edges()
+  local gp = mod.input and mod.input.gamepad and mod.input.gamepad()
+  if not gp then return 0 end
+  local b = gp.buttons or 0
+  local e = bit.band(b, bit.bnot(pad_was))
+  pad_was = b
+  if b ~= 0 then pad_used = true end
+  return e
+end
+local PAD_HINT, PAD_MAP = 0x20, 0x40   -- XInput BACK (View), LS (L3)
+local function key_name(k, pad) if pad_used then return pad end return k end
+nav.key_name = key_name
+
 local function hint_lines()
   local lv = st.level or 0
   local s = lv == 0 and st.area_step or st.step
@@ -406,7 +423,7 @@ local function hint_lines()
   local main, sub, keyh
   if lv == 0 then
     main = st.in_area and ('Next: here in ' .. area) or ('Next: ' .. area)
-    keyh = 'H: hint'
+    keyh = key_name('H', 'View') .. ': hint'
   else
     main = (lv >= 2 and s.detail) or s.text
     if not main or main == '' then main = st.in_area and ('Keep going through ' .. area) or ('Go to ' .. area) end
@@ -419,7 +436,7 @@ local function hint_lines()
     elseif st.next_room then
       sub = 'Through the door'
     end
-    if lv == 1 and s.detail then keyh = 'H: solution' elseif lv >= 1 then keyh = 'H: hide hints' end
+    if lv == 1 and s.detail then keyh = key_name('H', 'View') .. ': solution' elseif lv >= 1 then keyh = key_name('H', 'View') .. ': hide hints' end
   end
   return main, sub, keyh
 end
@@ -483,8 +500,9 @@ local frame_n = 0
 mod.on_frame(function()
   frame_n = frame_n + 1
   local ok, err = pcall(function()
-    if key_edge(cfg.get('map_key') or 77) then map_open = not map_open end
-    if key_edge(cfg.get('hint_key') or 72) and st.room and not game.map.event() then more_hints() end
+    local pe = pad_edges()
+    if key_edge(cfg.get('map_key') or 77) or bit.band(pe, PAD_MAP) ~= 0 then map_open = not map_open end
+    if (key_edge(cfg.get('hint_key') or 72) or bit.band(pe, PAD_HINT) ~= 0) and st.room and not game.map.event() then more_hints() end
     if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm(view_w()) end   -- paint the world map ahead (at the view's width)
     if frame_n % 2 == 0 or not st.room then refresh(frame_n) end
     if not st.room then return end
