@@ -208,13 +208,14 @@ def cam_graph():
     return g, sum(c[2] for c in CAM) * 60000 / 1001 / FPS
 
 
-# the Steam Deck (owner's phone recording of the Deck in Game Mode, 1080p60, 2026-12-06, IMG_0144.MOV): five cuts, short
-# dissolves.  (file start, length, pill).  The fight's MangoHud reads 60 with brief dips (48 / 56 / 43): "mostly 60".
-DECK = ((3.4, 3.2, "in your Steam library  ·  Game Mode"),
-        (7.6, 3.7, "its launcher: play, mods, settings  ·  on the pad"),
-        (25.4, 2.2, "straight into the game  ·  no setup dialog"),
-        (31.9, 3.2, "M / L3  ·  the Navigator's world map"),          # the map is up 33.4–35.0
-        (40.3, 6.0, "a real fight  ·  mostly 60 fps, ~8 W"))
+# the Steam Deck (owner's phone recording of the Deck in Game Mode, 1080p60, 2026-12-06 evening, IMG_0165.MOV — loader
+# e167c29, the round-3 smoothness build): five cuts, short dissolves.  (file start, length, pill).  MangoHud: the fight
+# 59-61 fps at 7.6-7.7 W battery draw; the map reads 50-52 for ~2 s after it opens, then 59-60.
+DECK = ((0.0, 2.8, "in your Steam library  ·  Game Mode"),
+        (3.8, 4.4, "its launcher: play, mods, settings  ·  on the pad"),
+        (22.1, 2.7, "straight into the game  ·  no setup dialog"),
+        (31.2, 4.0, "M / L3  ·  the Navigator's world map"),          # the map is up 31.6–35.2
+        (41.3, 6.0, "a real fight  ·  60 fps, ~7.7 W"))
 DECK_XF = 0.3
 
 
@@ -404,7 +405,7 @@ def main():
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
     ap.add_argument("--wide-switch", type=float, default=1.95, help="when 16:9 comes on in the wide clip (s, after the start)")
-    ap.add_argument("--deck", help="the Steam Deck phone recording (IMG_0144.MOV, 2026-12-06): adds the Deck segment before the end plate")
+    ap.add_argument("--deck", help="the Steam Deck phone recording (IMG_0165.MOV, 2026-12-06): adds the Deck segment before the end plate")
     ap.add_argument("--arche", type=int, nargs=2, default=(969, 694), help="Arche's feet-ish centre in the wardrobe clip (1080p; the leader-centred wide camera, loader 098fb97)")
     a = ap.parse_args()
     if a.copies:

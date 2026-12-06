@@ -15,9 +15,10 @@ derived from the game is committed.
    2026-11-29 capture (loader 098fb97, leader-centred wide camera) are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
    (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses).
 
-   **The Steam Deck segment** (`13_deck`, before the end plate): `--deck IMG_0144.MOV` = the owner's phone recording
-   of the Deck in Game Mode (2026-12-06, 1080p60): library → the launcher's screen → title → world map → a fight; cut
-   points in `DECK`.  2026-12-06 full render: `--render 13_deck` (every other part reused) → 117.5 s.
+   **The Steam Deck segment** (`13_deck`, before the end plate): `--deck IMG_0165.MOV` = the owner's phone recording
+   of the Deck in Game Mode (2026-12-06 evening, 1080p60, the loader's round-3 smoothness build; replaced IMG_0144):
+   library → the launcher's screen → title → world map → the harpy fight; cut points in `DECK`.  Re-render:
+   `--render 13_deck --beat 13_ deck` (every other part reused; MUSIC = DATA 24001 from `sotesp.dll`, `7z e` + ffmpeg).
 
    **A single beat:** `--beat 09_,10_,11_ navigator` also cuts those segments alone with the music →
    `navigator_1080p60.mp4` + its Discord / README copies (2026-12-06: the Navigator, 28.5 s).
