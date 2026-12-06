@@ -74,6 +74,13 @@ def main():
             if not rc and ls and ls[0].startswith("scan "):
                 open(pp, "w").write(out)
             return rc, out
+        only = os.environ.get("NAV_PARTS")      # e.g. "5,4": just these parts (another host shares the leaf; needs
+        #   SCANS/LEAF.json already — without it this process runs `rd new --force` and wipes the shared run)
+        if only:
+            for k in map(int, only.split(",")):
+                rc, out = part(k)
+                print(f"part {k}: {'ok' if not rc else 'FAIL ' + out[-300:]}")
+            return
         with ThreadPoolExecutor(int(os.environ.get("NAV_PAR", "2"))) as ex:
             res = list(ex.map(part, range(split)))
         lines = []
