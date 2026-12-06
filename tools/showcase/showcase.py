@@ -208,6 +208,30 @@ def cam_graph():
     return g, sum(c[2] for c in CAM) * 60000 / 1001 / FPS
 
 
+# the Steam Deck (owner's phone recording of the Deck in Game Mode, 1080p60, 2026-12-06, IMG_0144.MOV): five cuts, short
+# dissolves.  (file start, length, pill).  The fight's MangoHud reads 60 with brief dips (48 / 56 / 43): "mostly 60".
+DECK = ((3.4, 3.2, "in your Steam library  ·  Game Mode"),
+        (7.6, 3.7, "its launcher: play, mods, settings  ·  on the pad"),
+        (25.4, 2.2, "straight into the game  ·  no setup dialog"),
+        (31.9, 3.2, "M / L3  ·  the Navigator's world map"),          # the map is up 33.4–35.0
+        (40.3, 6.0, "a real fight  ·  mostly 60 fps, ~8 W"))
+DECK_XF = 0.3
+
+
+def deck_graph():
+    g, cur, t = "", "d0", DECK[0][1]
+    for k, (start, length, _) in enumerate(DECK):
+        g += (f"[0:v]trim=start={start}:duration={length + DECK_XF},setpts=PTS-STARTPTS,fps={FPS},"
+              f"scale={W}:{H}:flags=lanczos,format=yuv444p[d{k}];")
+    starts = [0.0]
+    for k in range(1, len(DECK)):
+        g += f"[{cur}][d{k}]xfade=transition=fade:duration={DECK_XF}:offset={t - DECK_XF:.3f}[y{k}];"
+        starts.append(t - DECK_XF)
+        cur, t = f"y{k}", t - DECK_XF + DECK[k][1]
+    g += f"[{cur}]null[v]"
+    return g, t, starts
+
+
 def build(clips, mov, a):
     """[(Seg, ffmpeg inputs, graph)]"""
     def clip(n):
@@ -295,7 +319,18 @@ def build(clips, mov, a):
     s.add(pill("M  ·  the world map"), "bc", 80 * TK + 0.1, min(s.dur - 0.25, 340 * TK), my=40)
     segs.append((s, clip("navmap"), game(a.navmap_start, s.dur, rate=SMOOTH)))
 
-    # 12 — end plate over the street
+    # 12 — the Steam Deck (phone footage of Game Mode): skipped without --deck
+    if a.deck:
+        g, dur, starts = deck_graph()
+        s = Seg("13_deck", dur)
+        s.add(chip("steam deck · proton", "Steam Deck", "a Game Mode launcher sets it all up;\nthe music fixed, mods on / off on the pad"),
+              "bl", 0.4, starts[2], my=40)
+        for k, (_, length, lab) in enumerate(DECK):
+            t0, t1 = starts[k] + (0.4 if k == 0 else DECK_XF), min(dur - 0.25, starts[k] + length)
+            s.add(pill(lab), "tc", t0, t1, slide=0, my=20)
+        segs.append((s, ["-i", a.deck], g))
+
+    # 13 — end plate over the street
     s = Seg("12_outro", 8.0)
     s.add(headline(["SotES Mod Loader"], f"{REPO}\nfree + open source (MIT)  ·  you need your own copy of the game", "center"), "cc", 0.8, 7.9)
     dim = ",eq=brightness=-0.10:saturation=0.85,gblur=sigma=3:enable='gte(t,0.6)'"
@@ -369,6 +404,7 @@ def main():
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
     ap.add_argument("--wide-switch", type=float, default=1.95, help="when 16:9 comes on in the wide clip (s, after the start)")
+    ap.add_argument("--deck", help="the Steam Deck phone recording (IMG_0144.MOV, 2026-12-06): adds the Deck segment before the end plate")
     ap.add_argument("--arche", type=int, nargs=2, default=(969, 694), help="Arche's feet-ish centre in the wardrobe clip (1080p; the leader-centred wide camera, loader 098fb97)")
     a = ap.parse_args()
     if a.copies:
