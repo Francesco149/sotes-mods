@@ -356,6 +356,9 @@ def main():
     ap.add_argument("--preview", action="store_true", help="fast encodes")
     ap.add_argument("--only", help="render one segment (name prefix) and stop")
     ap.add_argument("--copies", action="store_true", help="only re-encode the small copies from the existing master")
+    ap.add_argument("--beat", nargs=2, metavar=("PREFIXES", "NAME"),
+                    help="also cut a stand-alone video of these segments (comma-separated name prefixes, e.g. "
+                         "09_,10_,11_) with the music: OUTDIR/NAME_1080p60.mp4 + its Discord / README copies")
     ap.add_argument("--render", help="comma-separated segment name prefixes to render; the other segments reuse their "
                     "existing parts in OUTDIR/parts_showcase (when the raw clips of an earlier capture are gone)")
     # cut points that depend on the capture (seconds into the clip)
@@ -398,6 +401,15 @@ def main():
     print(final, f"{dur:.1f} s  {os.path.getsize(final) / 1048576:.1f} MB")
     if not a.preview:
         copies(final, a.outdir, dur)
+    if a.beat:
+        pre, name = a.beat[0].split(","), a.beat[1]
+        sel = [(p, d) for p, d in zip(parts, durs) if any(os.path.basename(p).startswith(x) for x in pre)]
+        bfinal = os.path.join(a.outdir, name + "_1080p60" + ("_preview" if a.preview else "") + ".mp4")
+        bdur = assemble([p for p, _ in sel], [d for _, d in sel], a.music, bfinal, a.preview)
+        print(bfinal, f"{bdur:.1f} s  {os.path.getsize(bfinal) / 1048576:.1f} MB")
+        if not a.preview:
+            small(bfinal, os.path.join(a.outdir, name + "_discord.mp4"), bdur, DISCORD_MB)
+            small(bfinal, os.path.join(a.outdir, name + "_readme.mp4"), bdur, README_MB, akb=96)
 
 
 if __name__ == "__main__":

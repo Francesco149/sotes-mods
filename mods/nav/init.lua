@@ -485,7 +485,7 @@ mod.on_frame(function()
   local ok, err = pcall(function()
     if key_edge(cfg.get('map_key') or 77) then map_open = not map_open end
     if key_edge(cfg.get('hint_key') or 72) and st.room and not game.map.event() then more_hints() end
-    if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm() end   -- paint the world map ahead
+    if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm(view_w()) end   -- paint the world map ahead (at the view's width)
     if frame_n % 2 == 0 or not st.room then refresh(frame_n) end
     if not st.room then return end
     local vw = view_w()

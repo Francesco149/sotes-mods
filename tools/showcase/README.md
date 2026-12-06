@@ -15,6 +15,8 @@ derived from the game is committed.
    2026-11-29 capture (loader 098fb97, leader-centred wide camera) are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
    (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses).
 
+   **A single beat:** `--beat 09_,10_,11_ navigator` also cuts those segments alone with the music →
+   `navigator_1080p60.mp4` + its Discord / README copies (2026-12-06: the Navigator, 28.5 s).
    **Reusing parts:** `--render 09_,10_,11_` renders only those segments and reuses the others' parts in
    `OUTDIR/parts_showcase` (when an earlier capture's raw clips are gone). The nav segments (09–11) play one tick per
    60 fps frame (`SMOOTH`: every tick shown, the game at 0.96x); the older ones are read at 62.5 and resampled (one
