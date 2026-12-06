@@ -4,6 +4,7 @@ name        = "Navigator"
 version     = "0.1.0"
 description = "Never get lost: the area to go to next, an arrow toward its door, a minimap of the room (doors, people, chests, save statues) and a hand-painted world map (M). More help only when you ask for it (H): what to do there, then the solution. The route comes from full verified playthroughs of the game."
 authors     = ["Francesco149"]
+keywords    = ["navigation", "map", "world map", "minimap", "hints", "qol"]
 target_games = ["sotes_en"]
 render_only = true
 
