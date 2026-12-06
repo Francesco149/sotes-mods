@@ -143,6 +143,50 @@
       "target_games": ["sotes_en"],
       "versions": [
         {
+          "version": "0.4.1",
+          "released": "2026-12-06",
+          "notes": "Without Recettear installed the mod now stays off quietly (no setup question at every start, no error box): every other mod works. Needs loader 0.1.2 for that; older loaders ask as before. No other change.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/recettear/dungeon.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/recettear-0.4.1/dungeon.lua",
+              "sha256": "ea21545b52e25245088d3e4273f7ea9b273ad18e2496d146f4a5c95c77a0fc0b",
+              "size": 26347
+            },
+            {
+              "kind": "download",
+              "dest": "mods/recettear/floors.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/recettear-0.4.1/floors.lua",
+              "sha256": "0cedd6efbb17faf179367071813f807886e66bbc7d53e90414234d356a65b6b3",
+              "size": 24077
+            },
+            {
+              "kind": "download",
+              "dest": "mods/recettear/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/recettear-0.4.1/init.lua",
+              "sha256": "2b49d9553aeeeaf1cd106b1114bcdcaec1f789f24ce0cec1a47f640b268e9109",
+              "size": 56322
+            },
+            {
+              "kind": "download",
+              "dest": "mods/recettear/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/recettear-0.4.1/mod.toml",
+              "sha256": "4b344e647de5bf6050c7f56f689e1d99be99020bc6d5af5dab940f6312a73ea8",
+              "size": 2296
+            },
+            {
+              "kind": "download",
+              "dest": "mods/recettear/setup.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/recettear-0.4.1/setup.lua",
+              "sha256": "6c7f77d3d301467f37a7e5af0a37fbc88160993947f15e3c226b400f6bf01b2d",
+              "size": 23525
+            }
+          ]
+        },
+        {
           "version": "0.4.0",
           "released": "2026-11-26",
           "notes": "First release. Needs loader api 1.13 (the 2026-11-26 nightly or newer). Recette and Tear's shop branch behind Arche's family shop (wholesale stock, haggling, merchant levels, a loan), Recettear's items as new items, and the Hall of Trials. First launch runs a one-time setup that converts sprites, portraits, icons, tables and music from your own Steam copy of Recettear (about 30 MB, into mod_data\\recettear); nothing from Recettear is shipped.",
