@@ -59,9 +59,15 @@ end
 local observed = {}                            -- "a>b" = a door the playthroughs walked through
 for _, e in ipairs(ROUTE.edges or {}) do observed[e[1] .. '>' .. e[2]] = true end
 
--- a name for any room: its area title, else "the road between A and B" from its group's neighbours
+-- the areas the game shows no title for (the roads between places): our own short names (English editions)
+local ROADS = { [225] = 'Road to the school', [235] = 'School east road', [245] = 'Mountain Cave depths',
+  [260] = 'Crossroads west of Tonkiness', [265] = 'Lakeside road', [280] = 'Barness Hills',
+  [340] = 'Road east of the school', [420] = 'Road north of Chartreux' }
+nav.ROADS = ROADS
+-- a name for any room: its area title, else ours, else "the road between A and B" from its group's neighbours
 local function group_name(g)
   if names[g] then return names[g] end
+  if ROADS[g] and next(names) then return ROADS[g] end
   local near = {}
   for _, k in ipairs(groups[g] or {}) do
     for _, e in ipairs((rooms[k] or {}).exits or {}) do
@@ -221,6 +227,16 @@ local function refresh(now)
   end
   local s = st.step
   if s ~= st.level_step then st.level_step, st.level = s, 0 end   -- a new step starts with the area only
+  -- level 0 names a PLACE: a step whose target is a road (no area title) defers to the next named area the story
+  -- heads for (up to 3 steps ahead) — "Next: Weathervane Tower", not the crossroads outside it
+  st.area_step = s
+  if s and s.room and not names[floor(s.room / 1000)] and st.step_i then
+    for j = st.step_i, st.step_i + 3 do
+      local n = ROUTE.steps[j]
+      if n and n.room and names[floor(n.room / 1000)] then st.area_step = n break end
+    end
+  end
+  if (st.level or 0) == 0 then s = st.area_step end
   st.target, st.door, st.next_room = nil, nil, nil
   if not s or not s.room then return end
   st.in_area = floor(s.room / 1000) == floor(st.room / 1000)
@@ -382,9 +398,9 @@ end
 -- the hint lines for the current level: {main, sub, key hint}
 --   0: the area only ("Next: Barness Village");  1: the goal (no solutions) + the route;  2: the detail (solution)
 local function hint_lines()
-  local s = st.step
-  if not s or not s.room then return nil end
   local lv = st.level or 0
+  local s = lv == 0 and st.area_step or st.step
+  if not s or not s.room then return nil end
   local cg, tg = floor(st.room / 1000), floor(s.room / 1000)
   local area = group_name(tg)
   local main, sub, keyh
@@ -408,6 +424,7 @@ local function hint_lines()
   return main, sub, keyh
 end
 nav.hint_lines = hint_lines
+nav.shown_step = function() return ((st.level or 0) == 0 and st.area_step) or st.step end
 
 -- word-wrap to `w` px with the hint font
 local function wrap(txt, w, size)
