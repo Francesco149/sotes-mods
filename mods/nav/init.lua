@@ -13,8 +13,8 @@ local floor, min, max, abs, sqrt, atan2, cos, sin, pi =
   math.floor, math.min, math.max, math.abs, math.sqrt, math.atan2, math.cos, math.sin, math.pi
 
 local function load_part(name)
-  local f = loadfile(mod.dir .. name .. '.lua')
-  if not f then return nil end
+  local f, err = loadfile(mod.dir .. name .. '.lua')
+  if not f then mod.log('nav: ' .. name .. '.lua: ' .. tostring(err)) return nil end
   local ok, v = pcall(f, mod)
   if not ok then mod.log('nav: ' .. name .. '.lua: ' .. tostring(v)) return nil end
   return v
@@ -400,12 +400,24 @@ local function draw_hint(x, y, w, vw)
   local bx = right - tw - 8
   gfx.fill(bx, y, tw + 8, 18, 30, 20, 10, 150)
   gfx.text(bx + 4, y + 2, txt, { size = 13, r = 255, g = 236, b = 170 })
-  if st.next_room and st.step and st.step.room ~= st.next_room then
-    local via = 'via ' .. group_name(floor(st.next_room / 1000))
-    if floor(st.next_room / 1000) == floor(st.room / 1000) then via = 'through the door' end
-    local vw2 = gfx.text(0, 0, via, { size = 12, measure = true }) or 0
-    gfx.fill(right - vw2 - 8, y + 19, vw2 + 8, 16, 30, 20, 10, 120)
-    gfx.text(right - vw2 - 4, y + 20, via, { size = 12, bold = false, r = 230, g = 220, b = 200 })
+  local s = st.step
+  if s and s.room and st.room then
+    local cg, tg = floor(st.room / 1000), floor(s.room / 1000)
+    local via
+    if tg ~= cg then
+      via = 'Head for ' .. group_name(tg)
+      local ng = st.next_room and floor(st.next_room / 1000)
+      if ng and ng ~= cg and ng ~= tg then via = via .. ' (via ' .. group_name(ng) .. ')' end
+    elseif st.next_room and st.next_room ~= s.room then
+      via = 'Keep going: ' .. (#(st.path or {}) - 1) .. ' rooms ahead'
+    elseif st.next_room then
+      via = 'Through the door'
+    end
+    if via then
+      local vw2 = gfx.text(0, 0, via, { size = 12, measure = true }) or 0
+      gfx.fill(right - vw2 - 8, y + 19, vw2 + 8, 16, 30, 20, 10, 120)
+      gfx.text(right - vw2 - 4, y + 20, via, { size = 12, bold = false, r = 230, g = 220, b = 200 })
+    end
   end
 end
 
@@ -426,6 +438,7 @@ mod.on_frame(function()
   frame_n = frame_n + 1
   local ok, err = pcall(function()
     if key_edge() then map_open = not map_open end
+    if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm() end   -- paint the world map ahead
     if frame_n % 2 == 0 or not st.room then refresh(frame_n) end
     if not st.room then return end
     local vw = view_w()
