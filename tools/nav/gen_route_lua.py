@@ -18,8 +18,12 @@ def main():
         t = texts.get(key, "")
         if t is None:
             continue
-        if any(ord(c) > 126 for c in t):       # Lua 5.1 has no \u escapes, and the game's GDI text is ANSI
-            sys.exit(f"{key}: non-ASCII hint {t!r}")
+        detail = None
+        if isinstance(t, dict):
+            t, detail = t["goal"], t.get("detail")
+        for x in (t, detail or ""):
+            if any(ord(c) > 126 for c in x):   # Lua 5.1 has no \u escapes, and the game's GDI text is ANSI
+                sys.exit(f"{key}: non-ASCII hint {x!r}")
         done = []
         for k, v in sorted(m["changes"].items()):
             k = int(k)
@@ -34,7 +38,8 @@ def main():
         seen.add(tuple(done))
         n += 1
         out.append("  { id = %s, room = %d, x = %d, y = %d, done = { %s }%s }," % (
-            json.dumps(key), m["room"], m["x"], m["y"], ", ".join(done), (", text = " + json.dumps(t)) if t else ""))
+            json.dumps(key), m["room"], m["x"], m["y"], ", ".join(done),
+            ((", text = " + json.dumps(t)) if t else "") + ((", detail = " + json.dumps(detail)) if detail else "")))
     out.append("},")
     walked = sorted({(e["a"], e["b"]) for e in es if e["walked"]})
     out.append("edges = {")

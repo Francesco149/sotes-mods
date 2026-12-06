@@ -220,8 +220,11 @@ local function refresh(now)
     st.path = nil
   end
   local s = st.step
+  if s ~= st.level_step then st.level_step, st.level = s, 0 end   -- a new step starts with the area only
   st.target, st.door, st.next_room = nil, nil, nil
   if not s or not s.room then return end
+  st.in_area = floor(s.room / 1000) == floor(st.room / 1000)
+  if st.in_area and (st.level or 0) == 0 then return end      -- level 0: guidance stops at the area's doorstep
   if s.room == st.room then
     st.target = { x = s.x, y = s.y }
   else
@@ -376,60 +379,86 @@ local function draw_arrow(vw, now)
   end
 end
 
-local function hint_text()
+-- the hint lines for the current level: {main, sub, key hint}
+--   0: the area only ("Next: Barness Village");  1: the goal (no solutions) + the route;  2: the detail (solution)
+local function hint_lines()
   local s = st.step
-  if not s then return nil end
-  local txt = s.text
-  if not txt or txt == '' then
-    if s.room and floor(s.room / 1000) == floor(st.room / 1000) and s.room ~= st.room then
-      txt = 'Keep going through ' .. group_name(floor(s.room / 1000))
-    elseif s.room and s.room ~= st.room then
-      txt = 'Go to ' .. group_name(floor(s.room / 1000))
-    else
-      txt = 'Look around here'
+  if not s or not s.room then return nil end
+  local lv = st.level or 0
+  local cg, tg = floor(st.room / 1000), floor(s.room / 1000)
+  local area = group_name(tg)
+  local main, sub, keyh
+  if lv == 0 then
+    main = st.in_area and ('Next: here in ' .. area) or ('Next: ' .. area)
+    keyh = 'H: hint'
+  else
+    main = (lv >= 2 and s.detail) or s.text
+    if not main or main == '' then main = st.in_area and ('Keep going through ' .. area) or ('Go to ' .. area) end
+    if tg ~= cg then
+      sub = 'Head for ' .. area
+      local ng = st.next_room and floor(st.next_room / 1000)
+      if ng and ng ~= cg and ng ~= tg then sub = sub .. ' (via ' .. group_name(ng) .. ')' end
+    elseif st.next_room and st.next_room ~= s.room then
+      sub = 'Keep going: ' .. (#(st.path or {}) - 1) .. ' rooms ahead'
+    elseif st.next_room then
+      sub = 'Through the door'
     end
+    if lv == 1 and s.detail then keyh = 'H: solution' elseif lv >= 1 then keyh = 'H: hide hints' end
   end
-  return txt
+  return main, sub, keyh
 end
+nav.hint_lines = hint_lines
+
+-- word-wrap to `w` px with the hint font
+local function wrap(txt, w, size)
+  local lines, cur = {}, ''
+  for word in txt:gmatch('%S+') do
+    local try = cur == '' and word or (cur .. ' ' .. word)
+    if cur ~= '' and (gfx.text(0, 0, try, { size = size, measure = true }) or 0) > w then
+      lines[#lines + 1] = cur; cur = word
+    else cur = try end
+  end
+  if cur ~= '' then lines[#lines + 1] = cur end
+  return lines
+end
+nav.wrap = wrap
 
 local function draw_hint(x, y, w, vw)
-  local txt = hint_text()
-  if not txt then return end
-  local tw = gfx.text(0, 0, txt, { size = 13, measure = true }) or 0
+  local main, sub, keyh = hint_lines()
+  if not main then return end
   local right = (x and w) and (x + w) or (vw - 10)
-  local bx = right - tw - 8
-  gfx.fill(bx, y, tw + 8, 18, 30, 20, 10, 150)
-  gfx.text(bx + 4, y + 2, txt, { size = 13, r = 255, g = 236, b = 170 })
-  local s = st.step
-  if s and s.room and st.room then
-    local cg, tg = floor(st.room / 1000), floor(s.room / 1000)
-    local via
-    if tg ~= cg then
-      via = 'Head for ' .. group_name(tg)
-      local ng = st.next_room and floor(st.next_room / 1000)
-      if ng and ng ~= cg and ng ~= tg then via = via .. ' (via ' .. group_name(ng) .. ')' end
-    elseif st.next_room and st.next_room ~= s.room then
-      via = 'Keep going: ' .. (#(st.path or {}) - 1) .. ' rooms ahead'
-    elseif st.next_room then
-      via = 'Through the door'
+  local maxw = min(340, right - 16)
+  local function box(lines, size, yy, r, g, b, bold, alpha)
+    for _, ln in ipairs(lines) do
+      local tw = gfx.text(0, 0, ln, { size = size, bold = bold, measure = true }) or 0
+      gfx.fill(right - tw - 8, yy, tw + 8, size + 5, 30, 20, 10, alpha)
+      gfx.text(right - tw - 4, yy + 2, ln, { size = size, bold = bold, r = r, g = g, b = b })
+      yy = yy + size + 5
     end
-    if via then
-      local vw2 = gfx.text(0, 0, via, { size = 12, measure = true }) or 0
-      gfx.fill(right - vw2 - 8, y + 19, vw2 + 8, 16, 30, 20, 10, 120)
-      gfx.text(right - vw2 - 4, y + 20, via, { size = 12, bold = false, r = 230, g = 220, b = 200 })
-    end
+    return yy
   end
+  y = box(wrap(main, maxw, 13), 13, y, 255, 236, 170, true, 150)
+  if sub then y = box({ sub }, 12, y + 1, 230, 220, 200, false, 120) end
+  if keyh then box({ keyh }, 11, y + 1, 200, 190, 160, false, 100) end
 end
 
 -- ── the world map toggle ─────────────────────────────────────────────────────────────────────────────────
-local map_open, key_was = false, false
-local function key_edge()
-  local k = cfg.get('map_key') or 77
+local map_open = false
+local keys_was = {}
+local function key_edge(k)
   local down = bit.band(user32.GetAsyncKeyState(k), 0x8000) ~= 0
-  local edge = down and not key_was
-  key_was = down
+  local edge = down and not keys_was[k]
+  keys_was[k] = down
   return edge
 end
+local function more_hints()                    -- H: area -> goal -> solution (if any) -> area
+  local s = st.step
+  local lv = (st.level or 0) + 1
+  if lv > 2 or (lv == 2 and not (s and s.detail)) then lv = 0 end
+  st.level = lv
+  st.step_at = nil                             -- recompute the guidance now
+end
+nav.more_hints = more_hints
 nav.toggle_map = function(on) if on == nil then map_open = not map_open else map_open = on end return map_open end
 
 -- ── the frame ────────────────────────────────────────────────────────────────────────────────────────────
@@ -437,7 +466,8 @@ local frame_n = 0
 mod.on_frame(function()
   frame_n = frame_n + 1
   local ok, err = pcall(function()
-    if key_edge() then map_open = not map_open end
+    if key_edge(cfg.get('map_key') or 77) then map_open = not map_open end
+    if key_edge(cfg.get('hint_key') or 72) and st.room and not game.map.event() then more_hints() end
     if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm() end   -- paint the world map ahead
     if frame_n % 2 == 0 or not st.room then refresh(frame_n) end
     if not st.room then return end

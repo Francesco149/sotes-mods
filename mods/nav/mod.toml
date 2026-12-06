@@ -2,7 +2,7 @@
 id          = "nav"
 name        = "Navigator"
 version     = "0.1.0"
-description = "Never get lost: a minimap of the room (doors, people, chests, save statues), an arrow toward the next story objective (or the door that leads there), a one-line hint, and a hand-painted world map (M). The route comes from full verified playthroughs of the game."
+description = "Never get lost: the area to go to next, an arrow toward its door, a minimap of the room (doors, people, chests, save statues) and a hand-painted world map (M). More help only when you ask for it (H): what to do there, then the solution. The route comes from full verified playthroughs of the game."
 authors     = ["Francesco149"]
 target_games = ["sotes_en"]
 render_only = true
@@ -48,3 +48,11 @@ default     = 84
 min         = 48
 max         = 200
 label       = "Minimap height (px)"
+
+[config.hint_key]
+type        = "int"
+default     = 72
+min         = 1
+max         = 254
+label       = "More hints key (virtual-key code; 72 = H)"
+description = "By default the Navigator only names the area to go to. Press once for what to do there (and the way through it), again for the solution."
