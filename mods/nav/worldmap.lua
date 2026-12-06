@@ -5,6 +5,15 @@
 local mod = ...
 local floor, min, max, abs, sqrt, sin, cos, pi = math.floor, math.min, math.max, math.abs, math.sqrt, math.sin, math.cos, math.pi
 local bit = require('bit')
+local ffi = require('ffi')
+
+-- Painting costs seconds of interpreted Lua (Steam Deck: ~6 s of the engine thread at 768 wide), so it runs in
+-- slices of SLICE seconds a frame (os.clock), and the finished sheet is cached in mod.data_dir: later boots load it.
+-- Bump CACHE_VER whenever the painting changes.
+local SLICE, CACHE_VER = 0.003, 1
+local clock = os.clock
+local slice_t0, rush = 0, false
+local function tick() if not rush and clock() - slice_t0 > SLICE then coroutine.yield() end end
 
 -- area group -> {x, y (640 x 480 canvas), kind, label (nil = the game's own area title)}
 local NODES = {
@@ -219,8 +228,8 @@ local function paint(PW)
   local px = img.px
   local land = {}
   for y = 0, H - 1 do
-    if y % 16 == 0 then coroutine.yield() end
     for x = 0, PW - 1 do
+      if x % 64 == 0 then tick() end
       local mx = x - off
       local L = land_field(mx, y)
       local lk = lake_field(mx, y)
@@ -228,8 +237,8 @@ local function paint(PW)
     end
   end
   for y = 0, H - 1 do
-    if y % 16 == 0 then coroutine.yield() end
     for x = 0, PW - 1 do
+      if x % 32 == 0 then tick() end
       local i = y * PW + x
       local mx = x - off                          -- (noise in sheet space: the island looks as it did at 4:3)
       local grain = fbm(mx / 3, y / 3, 2)
@@ -293,6 +302,7 @@ local function paint(PW)
   end
   -- mountains: painted ridges on the high ground (north and the east cave range)
   for k = 1, 340 do
+    tick()
     local x, y = hash(k, 1) * W, hash(k, 2) * H
     local hi = fbm(x / 120 + 5, y / 120 + 5, 3) + (1 - y / H) * 0.35 + (x > 560 and y < 260 and 0.3 or 0)
     if hi > 0.82 and is_land(x, y) and is_land(x, y + 10) and not near_node(x, y, 26) then
@@ -310,6 +320,7 @@ local function paint(PW)
   end
   -- forests: clusters of round painted trees
   for k = 1, 900 do
+    tick()
     local x, y = hash(k, 11) * W, hash(k, 12) * H
     local f = fbm(x / 70 + 21, y / 70 + 3, 3)
     if f > 0.56 and is_land(x, y) and not near_node(x, y, 18) then
@@ -438,19 +449,41 @@ function M.layout(gfx, labels)                  -- labels: {[g] = text} -> {[g] 
   for _, l in ipairs(L) do layout[l.g] = { floor(l.cands[l.pick][1]), floor(l.cands[l.pick][2]) } end
   return layout
 end
--- painted in slices (a coroutine, 16 rows a step) from the first frames after load: opening the map never stalls
-local painter, painter_w
+-- painted in slices (a coroutine, SLICE seconds a frame) from the first frames after load: opening the map never
+-- stalls; the result is cached (mod.data_dir) so it is painted once per view width, not once per boot
+local function cache_path(pw) return mod.data_dir and mod.fs.join(mod.data_dir, ('worldmap-v%d-%d.rgba'):format(CACHE_VER, pw)) end
+local function cache_load(pw)
+  local p = cache_path(pw)
+  local n = max(W, pw) * H * 4
+  if not (p and mod.fs.exists(p) and mod.fs.size(p) == n) then return nil end
+  local data = mod.fs.read(p)
+  if not data or #data ~= n then return nil end
+  local img = mod.image.new(max(W, pw), H)
+  ffi.copy(img.px, data, n)
+  return { img = img, pw = max(W, pw), off = floor((max(W, pw) - W) / 2) }
+end
+local function cache_save(b)
+  local p = cache_path(b.pw)
+  if p then pcall(mod.fs.write, p, ffi.string(b.img.px, b.img.w * b.img.h * 4)) end
+end
+local painter, painter_w, tried_w
 function M.warm(vw)
   vw = vw or 640
-  if base and base.pw == vw then return true end
+  if base and base.pw == max(W, vw) then return true end
+  if tried_w ~= vw then
+    tried_w = vw
+    local ok, b = pcall(cache_load, vw)
+    if ok and b then base, painter = b, nil; return true end
+  end
   if not painter or painter_w ~= vw then painter, painter_w = coroutine.create(paint), vw end   -- (a new view width: repaint)
+  slice_t0 = clock()
   local ok, err = coroutine.resume(painter, vw)
   if not ok then error(err) end
-  if coroutine.status(painter) == 'dead' then painter = nil end
-  return base ~= nil and base.pw == vw
+  if coroutine.status(painter) == 'dead' then painter = nil; if base then cache_save(base) end end
+  return base ~= nil and base.pw == max(W, vw)
 end
 function M.draw(gfx, vw, nav, st, now)
-  while not (base and base.pw == vw) do M.warm(vw) end
+  if not M.warm(vw) then rush = true; while not M.warm(vw) do end; rush = false end   -- opened before the slices finished: the rest now
   local ox = floor((vw - W) / 2)
   gfx.image(base.img, 0, 0)
   decor_overlay(gfx, vw, icon)
