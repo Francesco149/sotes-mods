@@ -11,7 +11,16 @@ set -euo pipefail
 OUT=${1:?OUTDIR}; mkdir -p "$OUT"
 HERE="$(cd "$(dirname "$0")" && pwd)"; LOADER="${LOADER:-$HERE/../../../sotes-mod-loader}"
 H="${WIN_HOST:-win-wifi}"; G='C:\sotes-modded'
-q() { ssh -n "$H" "$1" 2>&1 | { grep -v '^\*\*' || true; } | tr -d '\r'; }
+# ssh over the box's wifi drops now and then (exit 255 = no connection: the command never ran) -> retry those
+q() {
+  local out rc k
+  for k in 1 2 3 4 5; do
+    out=$(ssh -n "$H" "$1" 2>&1) && rc=0 || rc=$?
+    [ "$rc" != 255 ] && break
+    echo "   (ssh failed, retry $k)" >&2; sleep 5
+  done
+  printf '%s\n' "$out" | { grep -v '^\*\*' || true; } | tr -d '\r'
+}
 
 PLANS="${PLANS:-plan nav1 nav2 nav3}"              # video/<plan>.lua — one game launch each (nav*: the Navigator, other saves)
 echo ">> refresh the modded copy"

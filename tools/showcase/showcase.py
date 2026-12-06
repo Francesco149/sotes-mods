@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1920, 1080, 60
 TICK_FPS = 62.5          # the room loop's rate: one 16 ms tick per captured frame
+SMOOTH = 60              # the nav segments: one tick per output frame (no dropped ticks; 0.96x game speed)
 FONT = "/usr/share/fonts/TTF/Roboto-%s.ttf"
 AMBER, INK, CREAM, WHITE = (255, 184, 28), (22, 17, 12), (238, 226, 205), (255, 255, 255)
 XF = 0.4                 # cross-fade between segments (s)
@@ -174,11 +175,12 @@ def render_seg(seg, inputs, graph, out, tmp, preview):
         sys.exit(f"{seg.name}: {r.stderr[-3000:]}")
 
 
-def game(start, dur, extra=""):
+def game(start, dur, extra="", rate=TICK_FPS):
     """a captured clip → [v]: RGB → BT.709"""
     # the game's 854 x 480 view: nearest x4 (3416 x 1920), then area down to 1920 x 1080 = sharp pixels of even width
-    # the clips hold one frame per game tick (16 ms): read them at 62.5 fps = the game's own speed, then resample to 60
-    return (f"[0:v]setpts=N/{TICK_FPS}/TB,trim=start={start}:duration={dur + 0.1},setpts=PTS-STARTPTS,fps={FPS},"
+    # the clips hold one frame per game tick (16 ms).  rate 62.5 = the game's own speed, resampled to 60 (one tick in 25
+    # dropped: a hitch every 0.4 s); rate 60 (SMOOTH) = every tick its own frame, the game at 0.96x speed
+    return (f"[0:v]setpts=N/{rate}/TB,trim=start={start}:duration={dur + 0.1},setpts=PTS-STARTPTS,fps={FPS},"
             f"scale=iw*4:ih*4:flags=neighbor,scale={W}:{H}:flags=area:out_color_matrix=bt709:out_range=tv{extra},"
             f"format=yuv444p[v]")
 
@@ -271,13 +273,14 @@ def build(clips, mov, a):
 
     # 9-11 — the Navigator: the area to go to next, more help only on request, the painted world map (owner's saves:
     # Day 8 on the road east of the school / Day 8 in the Korat Caves / Day 10 in Mayberk Manor)
-    TK = 1 / TICK_FPS
+    # (smooth: one tick per 60 fps frame, so a tick lasts 1/60 s here)
+    TK = 1 / SMOOTH
     h1 = 150 * TK                                   # the plans press H / M at these ticks (video/nav*.lua)
     s = Seg("09_navwalk", a.navwalk_len)
     s.add(chip("mod · nav", "Navigator", "where the story goes next, from full verified\nplaythroughs: the area first, more if you ask"), "tl", 0.4, y=150)
     s.add(pill("default  ·  just the area", fill=CREAM), "bc", 0.4, h1 + 0.1, my=40)
     s.add(pill("H  ·  what to do, and the way"), "bc", h1 + 0.1, my=40)
-    segs.append((s, clip("navwalk"), game(a.navwalk_start, s.dur)))
+    segs.append((s, clip("navwalk"), game(a.navwalk_start, s.dur, rate=SMOOTH)))
 
     h2 = (150 + 150 + 60 + 40) * TK                 # nav2.lua: level 1 for 150 ticks + 6 steps + 40
     s = Seg("10_navhint", a.navhint_len)
@@ -285,12 +288,12 @@ def build(clips, mov, a):
     s.add(pill("default  ·  just the area", fill=CREAM), "bc", 0.4, h1 + 0.1, my=40)
     s.add(pill("H  ·  the goal"), "bc", h1 + 0.1, h2 + 0.1, my=40)
     s.add(pill("H again  ·  the solution"), "bc", h2 + 0.1, min(s.dur - 0.25, h2 + 220 * TK), my=40)
-    segs.append((s, clip("navhint"), game(a.navhint_start, s.dur)))
+    segs.append((s, clip("navhint"), game(a.navhint_start, s.dur, rate=SMOOTH)))
 
     s = Seg("11_navmap", a.navmap_len)
     s.add(chip("mod · nav", "World map", "hand-painted; laid out from the game's own doors,\nthe route to the next place in gold"), "bl", 0.4, 3.4, my=150)
     s.add(pill("M  ·  the world map"), "bc", 80 * TK + 0.1, min(s.dur - 0.25, 340 * TK), my=40)
-    segs.append((s, clip("navmap"), game(a.navmap_start, s.dur)))
+    segs.append((s, clip("navmap"), game(a.navmap_start, s.dur, rate=SMOOTH)))
 
     # 12 — end plate over the street
     s = Seg("12_outro", 8.0)
@@ -353,11 +356,13 @@ def main():
     ap.add_argument("--preview", action="store_true", help="fast encodes")
     ap.add_argument("--only", help="render one segment (name prefix) and stop")
     ap.add_argument("--copies", action="store_true", help="only re-encode the small copies from the existing master")
+    ap.add_argument("--render", help="comma-separated segment name prefixes to render; the other segments reuse their "
+                    "existing parts in OUTDIR/parts_showcase (when the raw clips of an earlier capture are gone)")
     # cut points that depend on the capture (seconds into the clip)
     # (the 2026-11-29 capture, loader 098fb97 — wide view centres the leader; one frame per tick: owner's box, slot 8; 16:9 on at clip frame 141; same frame counts as 2026-11-28)
     for name, st, ln in (("title", 16.0, 7.5), ("wide", 0.3, 6.8), ("display", 0.3, 5.8), ("wpage", 0.5, 10.0),
                          ("wardrobe", 0.0, 6.7), ("branch", 0.5, 7.6), ("hall", 3.0, 8.5), ("outro", 0.0, 7.1),
-                         ("navwalk", 0.0, 12.0), ("navhint", 0.0, 10.6), ("navmap", 0.0, 6.1)):   # nav*: wine dry run 2026-12-06
+                         ("navwalk", 0.0, 12.0), ("navhint", 0.0, 11.2), ("navmap", 0.0, 6.1)):   # nav*: Windows capture 2026-12-06 (one tick per 60 fps frame)
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
     ap.add_argument("--wide-switch", type=float, default=1.95, help="when 16:9 comes on in the wide clip (s, after the start)")
@@ -373,8 +378,13 @@ def main():
     parts, durs = [], []
     for seg, inputs, graph in build(a.clips, a.mov, a):
         out = os.path.join(tmp, seg.name + ".mp4")
-        if a.only and not seg.name.startswith(a.only):
-            parts.append(out); durs.append(seg.dur)
+        keep = a.render and not any(seg.name.startswith(r) for r in a.render.split(","))
+        if keep and not os.path.exists(out):
+            sys.exit(f"{seg.name}: no part to reuse ({out})")
+        if keep or (a.only and not seg.name.startswith(a.only)):
+            d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
+                               capture_output=True, text=True).stdout if os.path.exists(out) else ""
+            parts.append(out); durs.append(float(d or seg.dur))
             continue
         print(" ", seg.name, flush=True)
         render_seg(seg, inputs, graph, out, tmp, a.preview)

@@ -246,43 +246,67 @@ local M = {}
 M.order = {}
 for k in pairs(NODES) do M.order[#M.order + 1] = k end
 table.sort(M.order, function(a, b) return NODES[a][1] < NODES[b][1] end)
--- label placement, once: below the icon, else above / right / left — the first spot clear of the icons and the
--- labels placed so far (west to east)
-local placed
-function M.label_at(gfx, g, label)
-  if not placed then
-    placed = {}
-    local boxes = {}
-    for k, n in pairs(NODES) do boxes[#boxes + 1] = { n[1] - 9, n[2] - 16, n[1] + 9, n[2] + 4, owner = k } end
-    M._pending = { boxes = boxes }
+-- label placement, once, all together (measured in the font that is really there: Georgia on Windows is wider than
+-- wine's stand-in, and a greedy west-to-east pass then had to settle on a spot over an icon): each label gets the
+-- candidate spot (below / above / beside its icon, shifted) that covers the least of the icons (weighted x4) and of
+-- the other labels; a few rounds of moving each label to its best spot given all the others.
+local function icon_box(kind, x, y)             -- what icon() paints
+  if kind == 'town' or kind == 'city' or kind == 'school' or kind == 'manor' then
+    local n = kind == 'city' and 3 or (kind == 'town' and 2 or 1)
+    return { x - n * 5 - 1, y - 11, x + n * 5 + 1, y + 4 }
+  elseif kind == 'tower' or kind == 'fort' then return { x - 5, y - 16, x + 6, y + 4 }
+  elseif kind == 'cave' or kind == 'valley' then return { x - 8, y - 6, x + 9, y + 4 }
+  elseif kind == 'shrine' then return { x - 7, y - 8, x + 8, y + 4 }
+  elseif kind == 'grave' then return { x - 3, y - 7, x + 4, y + 2 }
   end
-  if placed[g] then return placed[g] end
-  local n, B = NODES[g], M._pending.boxes
-  local w = (gfx.text(0, 0, label, { size = 12, face = 'Georgia', bold = true, measure = true }) or 80)
-  local h = 13
-  local cands = { { n[1], n[2] + 6 }, { n[1], n[2] - 32 }, { n[1] + 12 + w / 2, n[2] - 9 }, { n[1] - 12 - w / 2, n[2] - 9 },
-    { n[1] + w / 2 - 8, n[2] + 6 }, { n[1] - w / 2 + 8, n[2] + 6 }, { n[1] + w / 2 - 8, n[2] - 32 }, { n[1] - w / 2 + 8, n[2] - 32 } }
-  local function overlap(cx, cy)                -- 0 = clear; else the area it covers (off the sheet: huge)
-    local r = { cx - w / 2 - 2, cy - 1, cx + w / 2 + 2, cy + h + 1 }
-    if r[1] < 24 or r[3] > W - 24 or r[2] < 48 or r[4] > H - 60 then return 1e9 end   -- on the sheet, clear of the banner
-    local a = 0
-    for _, b in ipairs(B) do
-      if b.owner ~= g then
-        local ox, oy = min(r[3], b[3]) - max(r[1], b[1]), min(r[4], b[4]) - max(r[2], b[2])
-        if ox > 0 and oy > 0 then a = a + ox * oy end
-      end
+  return { x - 2, y - 2, x + 3, y + 3 }
+end
+local layout
+local function area(r, b)
+  local ox, oy = min(r[3], b[3]) - max(r[1], b[1]), min(r[4], b[4]) - max(r[2], b[2])
+  return (ox > 0 and oy > 0) and ox * oy or 0
+end
+function M.layout(gfx, labels)                  -- labels: {[g] = text} -> {[g] = {x (centre), y (top)}}
+  if layout then return layout end
+  local icons = {}
+  for k, n in pairs(NODES) do icons[#icons + 1] = icon_box(n[3], n[1], n[2]) end
+  local L = {}
+  for g, text in pairs(labels) do
+    local n = NODES[g]
+    local w, h = gfx.text(0, 0, text, { size = 12, face = 'Georgia', bold = true, measure = true })
+    w, h = w or 80, h or 14
+    local ib = icon_box(n[3], n[1], n[2])
+    local cands = {}
+    for _, dy in ipairs({ ib[4] + 1 - n[2], ib[2] - h - 1 - n[2], ib[4] + 12 - n[2], ib[2] - h - 12 - n[2] }) do
+      for _, dx in ipairs({ 0, w / 2 - 8, -(w / 2 - 8), w / 4, -w / 4 }) do cands[#cands + 1] = { n[1] + dx, n[2] + dy } end
     end
-    return a
+    local my = floor((ib[2] + ib[4]) / 2 - h / 2)
+    cands[#cands + 1] = { ib[3] + 3 + w / 2, my }; cands[#cands + 1] = { ib[1] - 3 - w / 2, my }
+    L[#L + 1] = { g = g, w = w, h = h, cands = cands, pick = 1 }
   end
-  local pick, best = cands[1], nil
-  for _, c in ipairs(cands) do
-    local a = overlap(c[1], c[2])
-    if not best or a < best then pick, best = c, a end
-    if a == 0 then break end
+  table.sort(L, function(a, b) return NODES[a.g][1] < NODES[b.g][1] end)
+  local function rect(l, c) return { c[1] - l.w / 2 - 2, c[2] - 1, c[1] + l.w / 2 + 2, c[2] + l.h + 1 } end
+  local function cost(l, k)
+    local r = rect(l, l.cands[k])
+    if r[1] < 24 or r[3] > W - 24 or r[2] < 48 or r[4] > H - 60 then return 1e9 end   -- on the sheet, clear of the banner
+    local c = k * 0.5                           -- (ties: the plainer spot)
+    for _, b in ipairs(icons) do c = c + 4 * area(r, b) end
+    for _, o in ipairs(L) do if o ~= l and o.placed then c = c + area(r, rect(o, o.cands[o.pick])) end end
+    return c
   end
-  B[#B + 1] = { pick[1] - w / 2 - 2, pick[2] - 1, pick[1] + w / 2 + 2, pick[2] + h + 1 }
-  placed[g] = { math.floor(pick[1]), math.floor(pick[2]) }
-  return placed[g]
+  for round = 1, 6 do
+    local moved = false
+    for _, l in ipairs(L) do
+      local best, bk = nil, l.pick
+      for k = 1, #l.cands do local c = cost(l, k) if not best or c < best then best, bk = c, k end end
+      if bk ~= l.pick or not l.placed then moved = moved or (l.placed and bk ~= l.pick); l.pick = bk end
+      l.placed = true
+    end
+    if round > 1 and not moved then break end
+  end
+  layout = {}
+  for _, l in ipairs(L) do layout[l.g] = { floor(l.cands[l.pick][1]), floor(l.cands[l.pick][2]) } end
+  return layout
 end
 -- painted in slices (a coroutine, 16 rows a step) from the first frames after load: opening the map never stalls
 local painter
@@ -334,13 +358,16 @@ function M.draw(gfx, vw, nav, st, now)
     end
   end
   -- area icons + names
+  local labels = {}
+  for g, n in pairs(NODES) do labels[g] = n[4] or nav.names[g] end
+  local lay = M.layout(gfx, labels)
   for _, g in ipairs(M.order) do
     local n = NODES[g]
     if rooms and next(rooms) and (nav.names[g] or n[4] or n[3] ~= 'road') then
       icon(gfx, n[3], ox + n[1], n[2])
       local label = n[4] or nav.names[g]
       if label then
-        local p = M.label_at(gfx, g, label)
+        local p = lay[g]
         gfx.text(ox + p[1], p[2], label, { size = 12, face = 'Georgia', r = 64, g = 38, b = 20, outline = false, align = 'center' })
       end
     elseif rooms and next(rooms) then

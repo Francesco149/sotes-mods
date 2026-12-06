@@ -15,9 +15,18 @@ derived from the game is committed.
    2026-11-29 capture (loader 098fb97, leader-centred wide camera) are the defaults; CAMERA.MOV = the owner's 180 fps phone recording of the 144 Hz monitor
    (PLIB2514.MOV: stock walks right, Auto 144 walks back, 240 + VSync off walks right — the wipes sit in the pauses).
 
+   **Reusing parts:** `--render 09_,10_,11_` renders only those segments and reuses the others' parts in
+   `OUTDIR/parts_showcase` (when an earlier capture's raw clips are gone). The nav segments (09–11) play one tick per
+   60 fps frame (`SMOOTH`: every tick shown, the game at 0.96x); the older ones are read at 62.5 and resampled (one
+   tick in 25 dropped). Nav cut points: the Windows capture of 2026-12-06 (navmap recaptured after the label fix).
+
 Wine dry run of one plan (any edition, no Windows): `sml up R --saves steam --mods tools/showcase/video,mods/nav
 --modcfg video.plan=nav1`, wait for `mods/video/done.txt`, encode the `.rgb` at once (the next `sml up` re-stages the
 mod folder and the raw files go with it).
+
+A wine run has no takeover presenter, so the view stays 640 wide (the world in a 4:3 column, black sides) and fonts
+are wine's stand-ins (no Georgia: the world map labels come out narrower and sans): dry runs check the plan's timing
+only, the look is the Windows capture's.
 
 Plan pitfalls (each cost a dry run):
 - The game clock is virtual during the run (`mod.gfx.vclock`): one tick per frame, so taps and waits are in ticks.
