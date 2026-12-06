@@ -6,7 +6,7 @@
     "homepage": "https://github.com/Francesco149/sotes-mods",
     "maintainer": "Francesco149"
   },
-  "_note": "autoload, dashboard, trainer, recettear, testroom, display and wardrobe have loader-based releases (tags <id>-<version>, assets hosted on this repo's GitHub releases); ennse_voice is still being ported, so its versions[] stays empty until released. Convention: each mod releases under a `<id>-<version>` git tag on this repo, but a download `url` may point anywhere — a source repo can be registry-only and host files elsewhere. Schema: sotes-mod-loader/docs/REGISTRY.md.",
+  "_note": "autoload, dashboard, trainer, recettear, testroom, display, wardrobe and nav have loader-based releases (tags <id>-<version>, assets hosted on this repo's GitHub releases); ennse_voice is still being ported, so its versions[] stays empty until released. Convention: each mod releases under a `<id>-<version>` git tag on this repo, but a download `url` may point anywhere — a source repo can be registry-only and host files elsewhere. Schema: sotes-mod-loader/docs/REGISTRY.md.",
   "mods": [
     {
       "id": "autoload",
@@ -242,6 +242,29 @@
       "target_games": ["sotes_en"],
       "versions": [
         {
+          "version": "0.1.1",
+          "released": "2026-12-06",
+          "notes": "Rows you never set now defer to oss_loader.cfg when it sets that key (the Steam Deck launcher writes borderless / 16:10 / sharp there), so the Deck's defaults hold; with an older loader it behaves as 0.1.0.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/display/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/display-0.1.1/init.lua",
+              "sha256": "ca151e17d73acc17172beae9511c8a5851c36a94ec6824bdd9f837f08e035f44",
+              "size": 6050
+            },
+            {
+              "kind": "download",
+              "dest": "mods/display/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/display-0.1.1/mod.toml",
+              "sha256": "8311bc7dd2a239d28aa41b0c5cb516b7442eb706b758ded35be27a4e9154e401",
+              "size": 1392
+            }
+          ]
+        },
+        {
           "version": "0.1.0",
           "released": "2026-11-29",
           "notes": "First release. Needs loader api 1.14 (the 2026-11-29 nightly or newer). Widescreen on the game's own renderer, frame rates above 60 (interpolated; game speed unchanged), window size / scaling / HUD position, all from a page in the game's Options.",
@@ -293,6 +316,52 @@
               "url": "https://github.com/Francesco149/sotes-mods/releases/download/wardrobe-0.3.0/mod.toml",
               "sha256": "0d273ba5a99ee72728885a2213cf53ef9da1cb48a8114e1b7ba1829e30f4e475",
               "size": 972
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nav",
+      "name": "Navigator",
+      "description": "Never get lost: the area to go to next, an arrow toward its door, a minimap of the room (doors, people, chests, save statues) and a hand-painted world map (M). More help only when you ask for it (H): what to do there, then the solution. The route comes from full verified playthroughs of the game.",
+      "keywords": ["navigation", "map", "world map", "minimap", "hints", "qol"],
+      "target_games": ["sotes_en"],
+      "versions": [
+        {
+          "version": "0.1.0",
+          "released": "2026-12-06",
+          "notes": "First release. Never get lost: the area to go to next, an arrow toward its door, a minimap of the room and a hand-painted world map (M), from full verified playthroughs. More help only when you ask (H): what to do there, then the solution. Pad (loader 0.1.0 release): View = hints, L3 = world map. The world map is painted once per view width in small slices and cached in mod_data\\\\nav.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/nav/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.0/init.lua",
+              "sha256": "2b1c7d65e90efabd2d509bf94bb606c1bac4cb04d4cc9d4a832426b79bf7ccbb",
+              "size": 23545
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.0/mod.toml",
+              "sha256": "e56fcb58d87d4800f933a2cfa9baab9018416fd4c4e2db3124657604d32a1577",
+              "size": 1814
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/route.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.0/route.lua",
+              "sha256": "c104b934c25bf541b33e1dfd5551a591b4ba3623cfd0dbf5d2483c66fc4bcd4b",
+              "size": 40893
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/worldmap.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.0/worldmap.lua",
+              "sha256": "5f7e3489542966356d33cc05bf3a27c1fe3be30c7482edfb8eae4b4249ea2e00",
+              "size": 27833
             }
           ]
         }
