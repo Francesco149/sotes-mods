@@ -5,7 +5,7 @@ black), the game's own Loch Carudale theme.  Same look as the Recettear one (../
 
   tools/showcase/showcase.py CLIPS_DIR CAMERA.MOV MUSIC.wav [-o OUTDIR] [--preview] [--only SEG] [--copies]
 
-CLIPS_DIR = capture.sh's out/ (title, wide, display, wpage, wardrobe, branch, hall, outro .mkv: 854 x 480 RGB, one
+CLIPS_DIR = capture.sh's out/ (title, wide, display, wpage, wardrobe, branch, hall, navwalk, navhint, navmap, outro .mkv: 854 x 480 RGB, one
 frame per game tick = 62.5 fps of game time); CAMERA.MOV = the owner's phone recording of the 144 Hz monitor (180 fps stored
 as 59.94: 1/3 speed): stock 60 walking right, Frame Rate -> Auto (144) walking back, -> 240 + VSync off walking right;
 MUSIC.wav = BGM 60 (Loch Carudale) from the user's own sotesp.dll (DATA 24001, WMA).  Nothing derived from the
@@ -269,8 +269,31 @@ def build(clips, mov, a):
     s.add(chip("mod · recettear", "The Hall of Trials", "Recettear's first dungeon as side-scrolling floors,\na new maze every visit, its monsters and treasure"), "bl", 0.4, my=40)
     segs.append((s, clip("hall"), game(a.hall_start, s.dur)))
 
-    # 9 — end plate over the street
-    s = Seg("09_outro", 8.0)
+    # 9-11 — the Navigator: the area to go to next, more help only on request, the painted world map (owner's saves:
+    # Day 8 on the road east of the school / Day 8 in the Korat Caves / Day 10 in Mayberk Manor)
+    TK = 1 / TICK_FPS
+    h1 = 150 * TK                                   # the plans press H / M at these ticks (video/nav*.lua)
+    s = Seg("09_navwalk", a.navwalk_len)
+    s.add(chip("mod · nav", "Navigator", "where the story goes next, from full verified\nplaythroughs: the area first, more if you ask"), "tl", 0.4, y=150)
+    s.add(pill("default  ·  just the area", fill=CREAM), "bc", 0.4, h1 + 0.1, my=40)
+    s.add(pill("H  ·  what to do, and the way"), "bc", h1 + 0.1, my=40)
+    segs.append((s, clip("navwalk"), game(a.navwalk_start, s.dur)))
+
+    h2 = (150 + 150 + 60 + 40) * TK                 # nav2.lua: level 1 for 150 ticks + 6 steps + 40
+    s = Seg("10_navhint", a.navhint_len)
+    s.add(chip("mod · nav", "Hints on request", "no spoilers by default: puzzle solutions\nonly when you press H again"), "bl", 0.4, my=250)
+    s.add(pill("default  ·  just the area", fill=CREAM), "bc", 0.4, h1 + 0.1, my=40)
+    s.add(pill("H  ·  the goal"), "bc", h1 + 0.1, h2 + 0.1, my=40)
+    s.add(pill("H again  ·  the solution"), "bc", h2 + 0.1, min(s.dur - 0.25, h2 + 220 * TK), my=40)
+    segs.append((s, clip("navhint"), game(a.navhint_start, s.dur)))
+
+    s = Seg("11_navmap", a.navmap_len)
+    s.add(chip("mod · nav", "World map", "hand-painted; laid out from the game's own doors,\nthe route to the next place in gold"), "bl", 0.4, 3.4, my=150)
+    s.add(pill("M  ·  the world map"), "bc", 80 * TK + 0.1, min(s.dur - 0.25, 340 * TK), my=40)
+    segs.append((s, clip("navmap"), game(a.navmap_start, s.dur)))
+
+    # 12 — end plate over the street
+    s = Seg("12_outro", 8.0)
     s.add(headline(["SotES Mod Loader"], f"{REPO}\nfree + open source (MIT)  ·  you need your own copy of the game", "center"), "cc", 0.8, 7.9)
     dim = ",eq=brightness=-0.10:saturation=0.85,gblur=sigma=3:enable='gte(t,0.6)'"
     segs.append((s, clip("outro"), game(a.outro_start, s.dur, dim)))
@@ -333,7 +356,8 @@ def main():
     # cut points that depend on the capture (seconds into the clip)
     # (the 2026-11-29 capture, loader 098fb97 — wide view centres the leader; one frame per tick: owner's box, slot 8; 16:9 on at clip frame 141; same frame counts as 2026-11-28)
     for name, st, ln in (("title", 16.0, 7.5), ("wide", 0.3, 6.8), ("display", 0.3, 5.8), ("wpage", 0.5, 10.0),
-                         ("wardrobe", 0.0, 6.7), ("branch", 0.5, 7.6), ("hall", 3.0, 8.5), ("outro", 0.0, 7.1)):
+                         ("wardrobe", 0.0, 6.7), ("branch", 0.5, 7.6), ("hall", 3.0, 8.5), ("outro", 0.0, 7.1),
+                         ("navwalk", 0.0, 12.0), ("navhint", 0.0, 10.6), ("navmap", 0.0, 6.1)):   # nav*: wine dry run 2026-12-06
         ap.add_argument(f"--{name}-start", type=float, default=st)
         ap.add_argument(f"--{name}-len", type=float, default=ln)
     ap.add_argument("--wide-switch", type=float, default=1.95, help="when 16:9 comes on in the wide clip (s, after the start)")

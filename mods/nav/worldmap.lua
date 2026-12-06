@@ -14,20 +14,20 @@ local NODES = {
   [230] = { 492, 250, 'school' },
   [235] = { 546, 258, 'road' },
   [240] = { 598, 212, 'cave' },
-  [245] = { 612, 176, 'cave', 'Cave Depths' },
+  [245] = { 612, 176, 'cave' },
   [340] = { 540, 322, 'road' },
   [350] = { 494, 364, 'cave' },
   [345] = { 584, 352, 'valley' },
   [360] = { 574, 412, 'town' },
   [370] = { 620, 446, 'cave' },
-  [380] = { 626, 396, 'shrine' },
+  [380] = { 632, 380, 'shrine' },
   [260] = { 296, 250, 'road' },
   [410] = { 286, 168, 'tower' },
   [330] = { 222, 214, 'cave' },
   [265] = { 196, 282, 'road' },
   [270] = { 262, 344, 'town' },
   [320] = { 318, 396, 'cave' },
-  [280] = { 214, 382, 'road', 'Barness Hills' },
+  [280] = { 214, 382, 'road' },
   [290] = { 168, 414, 'cave' },
   [300] = { 104, 262, 'city' },
   [310] = { 92, 208, 'manor' },
@@ -243,6 +243,47 @@ local function line(gfx, x0, y0, x1, y1, r, g, b, a, dash, wdt)
 end
 
 local M = {}
+M.order = {}
+for k in pairs(NODES) do M.order[#M.order + 1] = k end
+table.sort(M.order, function(a, b) return NODES[a][1] < NODES[b][1] end)
+-- label placement, once: below the icon, else above / right / left — the first spot clear of the icons and the
+-- labels placed so far (west to east)
+local placed
+function M.label_at(gfx, g, label)
+  if not placed then
+    placed = {}
+    local boxes = {}
+    for k, n in pairs(NODES) do boxes[#boxes + 1] = { n[1] - 9, n[2] - 16, n[1] + 9, n[2] + 4, owner = k } end
+    M._pending = { boxes = boxes }
+  end
+  if placed[g] then return placed[g] end
+  local n, B = NODES[g], M._pending.boxes
+  local w = (gfx.text(0, 0, label, { size = 12, face = 'Georgia', bold = true, measure = true }) or 80)
+  local h = 13
+  local cands = { { n[1], n[2] + 6 }, { n[1], n[2] - 32 }, { n[1] + 12 + w / 2, n[2] - 9 }, { n[1] - 12 - w / 2, n[2] - 9 },
+    { n[1] + w / 2 - 8, n[2] + 6 }, { n[1] - w / 2 + 8, n[2] + 6 }, { n[1] + w / 2 - 8, n[2] - 32 }, { n[1] - w / 2 + 8, n[2] - 32 } }
+  local function overlap(cx, cy)                -- 0 = clear; else the area it covers (off the sheet: huge)
+    local r = { cx - w / 2 - 2, cy - 1, cx + w / 2 + 2, cy + h + 1 }
+    if r[1] < 24 or r[3] > W - 24 or r[2] < 48 or r[4] > H - 60 then return 1e9 end   -- on the sheet, clear of the banner
+    local a = 0
+    for _, b in ipairs(B) do
+      if b.owner ~= g then
+        local ox, oy = min(r[3], b[3]) - max(r[1], b[1]), min(r[4], b[4]) - max(r[2], b[2])
+        if ox > 0 and oy > 0 then a = a + ox * oy end
+      end
+    end
+    return a
+  end
+  local pick, best = cands[1], nil
+  for _, c in ipairs(cands) do
+    local a = overlap(c[1], c[2])
+    if not best or a < best then pick, best = c, a end
+    if a == 0 then break end
+  end
+  B[#B + 1] = { pick[1] - w / 2 - 2, pick[2] - 1, pick[1] + w / 2 + 2, pick[2] + h + 1 }
+  placed[g] = { math.floor(pick[1]), math.floor(pick[2]) }
+  return placed[g]
+end
 -- painted in slices (a coroutine, 16 rows a step) from the first frames after load: opening the map never stalls
 local painter
 function M.warm()
@@ -274,9 +315,10 @@ function M.draw(gfx, vw, nav, st, now)
   end
   -- the route to the objective (area by area)
   local cur = st.room and floor(st.room / 1000)
-  local goal = st.step and st.step.room and floor(st.step.room / 1000)
-  if st.room and st.step and st.step.room then
-    local p = nav.path_to(st.room, st.step.room)
+  local shown = nav.shown_step and nav.shown_step() or st.step
+  local goal = shown and shown.room and floor(shown.room / 1000)
+  if st.room and shown and shown.room then
+    local p = nav.path_to(st.room, shown.room)
     if p then
       local last
       for _, k in ipairs(p) do
@@ -292,12 +334,14 @@ function M.draw(gfx, vw, nav, st, now)
     end
   end
   -- area icons + names
-  for g, n in pairs(NODES) do
+  for _, g in ipairs(M.order) do
+    local n = NODES[g]
     if rooms and next(rooms) and (nav.names[g] or n[4] or n[3] ~= 'road') then
       icon(gfx, n[3], ox + n[1], n[2])
       local label = n[4] or nav.names[g]
       if label then
-        gfx.text(ox + n[1], n[2] + 6, label, { size = 12, face = 'Georgia', r = 64, g = 38, b = 20, outline = false, align = 'center' })
+        local p = M.label_at(gfx, g, label)
+        gfx.text(ox + p[1], p[2], label, { size = 12, face = 'Georgia', r = 64, g = 38, b = 20, outline = false, align = 'center' })
       end
     elseif rooms and next(rooms) then
       icon(gfx, 'road', ox + n[1], n[2])
