@@ -6,7 +6,7 @@ local cfg, gfx = mod.config, mod.gfx
 local native = mod.ui and mod.ui.native
 if not native then mod.log("needs loader API 1.14 (mod.ui.native)") return end
 
--- ── saved settings → the loader at start (unset = the defaults below: the mod's whole point is on by default) ──
+-- ── saved settings → the loader at start (unset = oss_loader.cfg's value if it sets one, else the defaults below) ──
 local KEYS = { "display", "scale", "filter", "aspect", "hud", "fps", "vsync" }
 local DEFAULTS = { display = "windowed", scale = 2, filter = "sharp", aspect = "auto", hud = 100, fps = "auto", vsync = true }
 local function saved(k)
@@ -16,8 +16,15 @@ local function saved(k)
   return v
 end
 if gfx then
+  -- An unset row defers to oss_loader.cfg when that sets the key (the Steam Deck launcher writes borderless / 16:10 /
+  -- sharp there); a loader without info().cfg_set (older than 0.1.0 + 2026-12-06) gets the mod's defaults as before.
+  local from_cfg = (gfx.info() or {}).cfg_set or {}
   local boot = {}
-  for _, k in ipairs(KEYS) do boot[k] = saved(k) end
+  for _, k in ipairs(KEYS) do
+    local v = cfg.get(k)
+    local unset = v == "" or v == 0 and k == "scale" or v == -1
+    if not (unset and from_cfg[k]) then boot[k] = saved(k) end
+  end
   if next(boot) then
     local ok, how = gfx.apply(boot)
     mod.log(("saved settings applied at start: %s"):format(ok and tostring(how or "ok") or tostring(how)))
