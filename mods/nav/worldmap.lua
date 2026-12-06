@@ -326,12 +326,19 @@ function M.draw(gfx, vw, nav, st, now)
   gfx.fill(ox + 224, 14, 192, 26, 236, 220, 180, 255)
   gfx.text(ox + 320, 17, 'World Map', { size = 18, face = 'Georgia', r = 70, g = 40, b = 20, outline = false, align = 'center' })
   -- the hint + legend
-  local hint = st.step and (st.step.text or (st.step.room and ('Go to ' .. nav.group_name(floor(st.step.room / 1000)))))
-  if hint and goal and goal ~= cur then hint = nav.group_name(goal) .. ': ' .. hint end
   local here = cur and (NODES[cur] and (NODES[cur][4] or nav.names[cur]) or nav.group_name(cur)) or '?'
-  gfx.fill(ox + 20, hint and 424 or 440, 600, hint and 44 or 26, 30, 20, 10, 170)
-  gfx.text(ox + 30, hint and 428 or 445, 'You are in: ' .. here, { size = 13, r = 255, g = 236, b = 170 })
-  if hint then gfx.text(ox + 30, 447, 'Next: ' .. hint, { size = 13, r = 255, g = 214, b = 120 }) end
+  local main, sub, keyh = nav.hint_lines()
+  local lines = {}
+  if main then
+    local full = main
+    if (st.level or 0) > 0 then full = 'Next: ' .. ((goal and goal ~= cur) and (nav.group_name(goal) .. ' - ') or '') .. main end
+    lines = nav.wrap(full, 570, 13)
+  end
+  local bh = 24 + 19 * #lines
+  gfx.fill(ox + 20, 468 - bh, 600, bh, 30, 20, 10, 170)
+  gfx.text(ox + 30, 472 - bh, 'You are in: ' .. here, { size = 13, r = 255, g = 236, b = 170 })
+  for i, ln in ipairs(lines) do gfx.text(ox + 30, 472 - bh + 19 * i, ln, { size = 13, r = 255, g = 214, b = 120 }) end
+  if keyh then gfx.text(ox + 612, 472 - bh, keyh, { size = 11, align = 'right', r = 200, g = 190, b = 160, bold = false }) end
   gfx.text(ox + 612, 22, 'M: close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
 end
 M.nodes = NODES

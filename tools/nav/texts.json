@@ -1,10 +1,16 @@
 {
-"_doc": "Hint per route step (key = <leaf>@<frame> from build_route.py's milestones.json); null = drop the step (a repeat inside one event, or not main story). Missing = the mod's own fallback (\"Go to <area>\").",
+"_doc": "Hint per route step (key = <leaf>@<frame> from build_route.py's milestones.json): a string = the goal, or {goal, detail}: goal = what to do, no solutions (hint level 1); detail = the solution / exact directions (hint level 2). null = drop the step. Missing = the mod's fallback. ASCII only.",
 "rh-early-game@9073": "Go into your new house",
 "rh-early-game@10161": "Talk to Dad on the ground floor",
 "rh-early-game@11541": "Go upstairs and talk to Mom",
-"rh-early-game@46153": "Do Mom's errands (smash the bedroom barrels, push the storage crate left, fetch Dad's knife from the weapon store), then talk to your parents",
-"rh-early-game-2@6677": "Talk to your parents, then head to school (exit town to the right)",
+"rh-early-game@46153": {
+"goal": "Do Mom's errands, then talk to your parents",
+"detail": "Smash the barrels and pots in your parents' bedroom, push the big storage-room crate to the left wall (sword sheathed), fetch Dad's knife from the weapon store next to the inn"
+},
+"rh-early-game-2@6677": {
+"goal": "Head to school",
+"detail": "Talk to your parents, then leave town to the right (through the boutique street)"
+},
 "rh-early-game-2@88841": "Head back home and talk to your parents",
 "rh-early-game-2@89185": null,
 "rh-after-prologue@14733": "Go to class at the Magic School",
@@ -26,16 +32,31 @@
 "story-day6-barness@57157": "Talk to the man in the far-left windmill",
 "story-day6-barness@58873": "Talk to the Mayor of Barness",
 "story-day6-barness@61977": "Talk to the Mayor again",
-"story-day6-barness@73905": "Pass the guard at the vine archway on the inn street into Barness Hills",
+"story-day6-barness@73905": {
+"goal": "Find the way into Barness Hills",
+"detail": "The guard at the vine archway on the inn street lets you through: press Up under the arch"
+},
 "story-barness-hills@921": null,
-"story-day7c@35345": "At the end of the tunnel, examine the altar (Arche places her stone)",
+"story-day7c@35345": {
+"goal": "Find what lies at the end of the tunnel",
+"detail": "Examine the altar: Arche places her stone and a door appears"
+},
 "story-day7c@36173": null,
-"story-day7c@70137": "Reach the fancy doors and answer the gargoyle's question (12)",
+"story-day7c@70137": {
+"goal": "Reach the fancy doors deep in the dungeon",
+"detail": "The gargoyle asks how many gargoyle statues the dungeon has: the answer is 12"
+},
 "story-day7c@72413": null,
 "story-day7c@73869": null,
-"story-day7c@84469": "As Stella: go to Mayberk Manor (the guarded stone gate north of the city)",
+"story-day7c@84469": {
+"goal": "As Stella: go home to Mayberk Manor",
+"detail": "The guarded stone gate in the north of the city"
+},
 "story-day7c@86833": "Talk to Rowen and Mary in the manor",
-"story-day7c@88969": "In Stella's room, walk up to the portrait",
+"story-day7c@88969": {
+"goal": "Look around Stella's room",
+"detail": "Walk up to the portrait"
+},
 "story-day7c@94177": "Leave the manor through the garden",
 "story-day7c@109897": "Head east toward Barness along the lake road",
 "story-day7c@111909": null,
@@ -50,8 +71,14 @@
 "story-day7c@188405": "Talk to the doctor in Barness",
 "story-day7c@194417": "Head home along the road",
 "story-day7c@198933": "Visit Sana's house in Tonkiness",
-"story-day7c@210985": "Barness herbalist (first house): go out the back door to the Herb Farm Cave",
-"story-day7c@267821": "Herb Farm Cave: work your way down to the bottom left",
+"story-day7c@210985": {
+"goal": "Find medicine for Sana: ask the herbalist in Barness",
+"detail": "The herbalist lives in the first house; its back door leads to the Herb Farm Cave"
+},
+"story-day7c@267821": {
+"goal": "Find your way through the Herb Farm Cave",
+"detail": "Light the 3 scales-symbol torches to open the scales wall, then head down to the bottom left"
+},
 "story-day7c@272021": "Defeat the Baby Mage",
 "story-day7c@272805": "Take the Topah Herb from the chest in the next area",
 "story-day7c@279909": "Bring the herb back for Sana",
@@ -63,12 +90,21 @@
 "story-day7c@304857": "Ask Mom for some money (30 CP)",
 "story-day7c@321585": "Leave town to the west, past the Weathervane Tower: a couple needs help",
 "story-day7c@327661": "Defeat the Lead Kobold",
-"story-day7c@334189": "Carudale Tunnels: space the tall platforms evenly, then take the boat",
+"story-day7c@334189": {
+"goal": "Get through the Carudale Tunnels",
+"detail": "Space the 3 tall movable platforms evenly and jump across, then board the boat (face right to pick up Arche, left to cross)"
+},
 "story-day7c@376493": "Go west into Chartreux City",
-"story-day7d@15225": "Find Taiyaki Sweet Sticks in Chartreux: ask around the shops",
-"story-day7d@19977": "Keep asking around Chartreux for the Sweet Sticks",
-"story-day7d@25729": "Get a Handmade Tart at the bakery near the city entrance",
-"story-day7d@31793": "Trade the tart to the candy boy (far-left house, upstairs)",
+"story-day7d@15225": "Find Taiyaki Sweet Sticks in Chartreux",
+"story-day7d@19977": "Find Taiyaki Sweet Sticks in Chartreux",
+"story-day7d@25729": {
+"goal": "Find something the candy boy would trade for",
+"detail": "The bakery near the city entrance makes Handmade Tarts"
+},
+"story-day7d@31793": {
+"goal": "Bring the tart to the boy who wants it",
+"detail": "The candy boy: far-left house, upstairs"
+},
 "story-day7d@36537": "Back to the bakery",
 "story-day7f@51377": "Return to Tonkiness (back through the tunnels and the boat)",
 "story-day7f@52833": "Go home and talk to your parents",
@@ -80,9 +116,15 @@
 "story-day8d@5285": null,
 "story-day8d@5289": null,
 "story-day8d@14749": "Keep going east with the class",
-"story-day8d@73589": "Org Lair: push the gargoyle onto the button and find the way through to the fountain",
+"story-day8d@73589": {
+"goal": "Find your way through the Org Lair",
+"detail": "Push the gargoyle onto the button to open the wooden door; the fountain is past the archers"
+},
 "story-day8d@80033": "Beyond the fancy doors: defeat Boss Org",
-"story-day8d@82513": "Take the stairs down and rescue Sana",
+"story-day8d@82513": {
+"goal": "Go deeper and find Sana",
+"detail": "Take the stairs down"
+},
 "story-day8d@83277": null,
 "story-day8d@151925": "Go east through Cranbal Valley to Korat Village",
 "story-day8d@152885": "Korat Village: head into town",
@@ -90,7 +132,10 @@
 "story-day11h@2377": "Archmage's Tower: keep climbing",
 "story-day11k@40381": "Go to school",
 "story-day11k@41537": "The darkness falls: enter the Labyrinth of Night",
-"story-day11k@45545": "Labyrinth of Night: find the Pitch Black Keys and go deeper",
+"story-day11k@45545": {
+"goal": "Explore the Labyrinth of Night",
+"detail": "The Pitch Black Keys open its locked doors"
+},
 "story-day11k@94669": "Labyrinth of Night: head for the four-way junction",
 "story-day11n@12789": "Labyrinth of Night: keep going down",
 "story-day11o@17645": "Through the fancy doors: face the Dark Witch",
@@ -98,32 +143,59 @@
 "story-day11o@58801": null,
 "story-postgame-b@31349": null,
 "rh-early-game@7545": "Welcome to Tonkiness: walk to your new house",
-"rh-early-game-3@3605": "Leave town to the right (past the boutique) toward the school",
+"rh-early-game-3@3605": {
+"goal": "Head for the school",
+"detail": "Leave town to the right, past the boutique"
+},
 "rh-early-game-3@6433": "Go to the Minasa-Ratis Magic School",
 "rh-early-game-3@7009": "Exit the school area to the right",
 "rh-early-game-3@9929": "Enter the Mountain Cave",
-"rh-water-shrine@4177": "Enter the Shrine of the Wind (the residential street by the boutique, far left) and find the Wind Crest",
+"rh-water-shrine@4177": {
+"goal": "Find the Wind Crest in the Shrine of the Wind",
+"detail": "The entrance is at the far left of the residential street by the boutique. The guard leaves once you deliver the Love Letter from the woman in blue outside town (far left)"
+},
 "story-day6-barness@36553": "Leave town to the west",
 "story-day6-barness@52945": "Enter Barness Village",
 "story-day6-barness@69145": null,
 "story-day6-barness@70441": null,
-"story-day6-barness@73345": "Into Barness Hills: clear the monsters, then take the west exit to the caves",
-"story-day7c@35501": "Barness Hills Dungeon: flip the diamond switch, push the blocks and go deeper",
+"story-day6-barness@73345": {
+"goal": "Find the caves of Barness Hills",
+"detail": "Clear the monsters, then take the walk-in exit at the field's west edge"
+},
+"story-day7c@35501": {
+"goal": "Find your way through the Barness Hills Dungeon",
+"detail": "Flip the diamond switch on the left. Push the bottom block right against the ledge, push the ledge block off onto it, push the stack far right and climb"
+},
 "story-day7c@72641": "Stella's turn: Chartreux City",
 "story-day7c@83669": "Mayberk Manor: go inside",
 "story-day7c@85081": "Talk to Rowen and Mary",
 "story-day7c@96293": "Leave Chartreux through the east gate toward Barness",
 "story-day7c@107789": "Follow the lake road east",
 "story-day7c@162961": "Stella: take the Wind Crest",
-"story-day7c@212621": "Herb Farm Cave: Stella climbs the crates onto the platform, Arche pushes it",
+"story-day7c@212621": {
+"goal": "Herb Farm Cave: work together to cross",
+"detail": "Don't break the 3 crates first: Stella climbs them onto the platform (Stay There!), then Arche breaks them and pushes the platform right"
+},
 "story-day7c@306253": "Ask around town before you leave",
-"story-day7c@342145": "Carudale Tunnels: board the boat",
-"story-day7d@15045": "Chartreux: ask around the shops for Taiyaki Sweet Sticks",
-"story-day7d@19785": "Keep asking around Chartreux",
-"story-day7d@31629": "Find the candy boy (far-left house, upstairs)",
+"story-day7c@342145": {
+"goal": "Carudale Tunnels: find a way across the water",
+"detail": "Board the boat"
+},
+"story-day7d@15045": "Find Taiyaki Sweet Sticks in Chartreux",
+"story-day7d@19785": "Find Taiyaki Sweet Sticks in Chartreux",
+"story-day7d@31629": {
+"goal": "Find someone who has Sweet Sticks",
+"detail": "The candy boy: far-left house, upstairs"
+},
 "story-day7f@61913": "Follow the east road (classmates, wandering healer)",
-"story-day8d@19389": "Sana was taken! Enter the Org Lair (the cave with the bones)",
-"story-day8d@65877": "Org Lair: the platform and statue puzzle behind the top-left wooden door",
+"story-day8d@19389": {
+"goal": "Rescue Sana: find where she was taken",
+"detail": "The cave with the bones, off the side street: the Org Lair"
+},
+"story-day8d@65877": {
+"goal": "Find a way through the Org Lair",
+"detail": "Behind the top-left wooden door: push the platform right, the statue onto it, the platform to the centre ledge, the statue onto the ledge, the platform across, the statue back on"
+},
 "story-day8d@80089": "Org Lair: go down the stairs",
 "story-day8d@105989": "Cranbal Valley: head east toward Korat",
 "story-day8d@149189": "Enter Korat Village",
@@ -133,20 +205,38 @@
 "story-day11h@27317": "Talk to the guards",
 "story-day11k@80709": "Labyrinth of Night: keep exploring",
 "story-day11g@1577": "Korat Village: go to the inn",
-"story-day11g@4909": "Inn: go through the ground-floor door to the hot spring",
+"story-day11g@4909": {
+"goal": "Korat Village: look into the hot spring",
+"detail": "The door on the inn's ground floor"
+},
 "story-day11g@5081": null,
 "story-day11g@10737": "Talk to the Mayor of Korat",
 "story-day11g@12933": null,
-"story-day11g@24577": "Find Ellie by the fireplace on the inn's ground floor",
-"story-day11g@27105": "Kanon went to the Fire Shrine: head east of town",
+"story-day11g@24577": {
+"goal": "Ask around Korat about the hot spring",
+"detail": "Ellie, by the fireplace on the inn's ground floor"
+},
+"story-day11g@27105": {
+"goal": "Find Kanon",
+"detail": "He went to the Fire Shrine, east of town"
+},
 "story-day11g@32533": "Enter the Fire Shrine",
 "story-day11g@44409": "Fire Shrine: go deeper",
 "story-day11g@52557": "Find Kanon",
 "story-day11g@53693": null,
-"story-day11g@60105": "Enter the Korat Caves (the tunnel connecting Korat)",
+"story-day11g@60105": {
+"goal": "Enter the Korat Caves",
+"detail": "The tunnel connecting Korat (the first tunnel)"
+},
 "story-day11g@60129": null,
-"story-day11g@149393": "Korat Caves: flip the clover switch, then take the top-left tunnel",
-"story-day11g@151037": "Push both blocks off, push the stack over the vent and pull the lever",
+"story-day11g@149393": {
+"goal": "Find your way through the Korat Caves",
+"detail": "Flip the clover switch (ride the moving block while another member works the lever through the vents), then take the top-left tunnel"
+},
+"story-day11g@151037": {
+"goal": "Korat Caves: find a way past the steam",
+"detail": "Push both blocks off (the right one first), push the stack right over the vent, then pull the lever"
+},
 "story-day11g@160321": "Go through the tunnel",
 "story-day11g@160597": "Defeat the New Age Myconid",
 "story-day11g@169221": null,
@@ -163,10 +253,19 @@
 "story-day11g@219265": "Go to dinner",
 "story-day11g@221289": null,
 "story-day11g@222969": "Night: something is moaning... follow it",
-"story-day11g@226797": "Chartreux Graveyard: push the first pushable gravestone all the way left",
+"story-day11g@226797": {
+"goal": "Find where the moaning comes from",
+"detail": "In the graveyard, push the first pushable gravestone all the way left: a secret passage opens"
+},
 "story-day11g@228801": "Go out the kitchen's back door to the graveyard",
-"story-day11g@232653": "Take the secret passage under the gravestone",
-"story-day11g@233205": "Chartreux Catacombs: find the Crypt Keys and go deeper",
+"story-day11g@232653": {
+"goal": "Follow the moaning",
+"detail": "The secret passage under the gravestone"
+},
+"story-day11g@233205": {
+"goal": "Explore the Chartreux Catacombs",
+"detail": "Collect the Crypt Keys: each one opens one locked door"
+},
 "story-day11g@235581": null,
 "story-day11g@315681": "Beyond the fancy doors: defeat the Master Ghost",
 "story-day11g@315821": null,
@@ -177,11 +276,20 @@
 "story-day11g@336681": null,
 "story-day11g@336997": null,
 "story-day11g@361361": "Go to the Weathervane Tower: the Thieves' Key opens it",
-"story-day11g@361389": "Weathervane Tower: use Sana's water to put out ALL the torches",
+"story-day11g@361389": {
+"goal": "Find a way up the Weathervane Tower",
+"detail": "Don't light the 2 unlit torches: put ALL the torches out with Sana's water"
+},
 "story-day11g@364913": null,
 "story-day11g@374141": "Climb the tower",
-"story-day11g@399741": "Push the blocks over to the lever",
-"story-day11g@413273": "Keep climbing (star lever, then the fountain)",
+"story-day11g@399741": {
+"goal": "Climb the tower",
+"detail": "Push the right block down to the floor just left of the left ledge's edge, push the second onto it, then push the stack to the lever"
+},
+"story-day11g@413273": {
+"goal": "Keep climbing",
+"detail": "Arche pushes the platform right with Sana or Stella on it, then back: they reach the star lever. The fountain is down the stairs"
+},
 "story-day11g@445745": "Up to the top of the tower",
 "story-day11g@460209": "Defeat the Wyvern",
 "story-day11g@471421": "Take Wind Crest 3",
@@ -190,10 +298,19 @@
 "story-day11g@488641": "A new day: go to school",
 "story-day11g@491209": null,
 "story-day11g@501757": "Ask Sophia about the stone",
-"story-day11g@502461": "Find the former headmaster north of Chartreux (first: the Barness Mayor's wheat -> the Chartreux bakery's Ultimate Bread)",
+"story-day11g@502461": {
+"goal": "Find the former headmaster north of Chartreux",
+"detail": "First: the Barness Mayor gives you the Ultimate Wheat (return the Weathervane key), the Chartreux bakery turns it into Ultimate Bread"
+},
 "story-day11g@515597": "Go to Barness and return the Weathervane key to the Mayor",
-"story-day11g@519065": "Talk to the Mayor (he gives you the Ultimate Wheat)",
-"story-day11g@538317": "Chartreux bakery: trade the wheat for the Ultimate Bread",
+"story-day11g@519065": {
+"goal": "Talk to the Mayor of Barness",
+"detail": "He gives you the Ultimate Wheat"
+},
+"story-day11g@538317": {
+"goal": "Find someone who can bake with the wheat",
+"detail": "The Chartreux bakery: Ultimate Bread"
+},
 "story-day11g@550113": "Leave Chartreux to the left of the candy store, heading north",
 "story-day11g@556129": "Keep going north: the flower field",
 "story-day11g@556297": null,
@@ -201,15 +318,36 @@
 "story-day11g@603673": "North Chartreux Guardpost",
 "story-day11g@605645": "Talk to the guards at the guardpost",
 "story-day11g@608541": null,
-"story-day11g@623989": "Give the Ultimate Bread to the Grand Gourmand: he reveals the path between the two rocks",
+"story-day11g@623989": {
+"goal": "Find a way past the Grand Gourmand",
+"detail": "Give him the Ultimate Bread: he reveals the path between the two rocks"
+},
 "story-day11g@637757": "Take the secret path to the Archmage's Tower",
 "story-day11g@665345": "Archmage's Tower: find the library",
-"story-day11g@668321": "Library: examine the shelves (the 5th to the right holds the repair book)",
+"story-day11g@668321": {
+"goal": "Find the repair book in the library",
+"detail": "Examine the shelves: the 5th shelf to the right"
+},
 "story-day11g@668473": null,
-"story-day11g@676329": "Collect the Glue, the Poton Sap and the Rozack Polish",
-"story-day11g@678413": "Get the Glue",
-"story-day11g@679565": "Get the Poton Sap and the Rozack Polish",
-"story-day11g@732565": "Save in the bedroom, then fix the pot (the numbered block puzzle)",
-"story-day11g@752849": "Fix the pot: push the numbered blocks I-IX into place",
+"story-day11g@676329": {
+"goal": "Collect the three ingredients for the repair",
+"detail": "Glue, Poton Sap and Rozack Polish"
+},
+"story-day11g@678413": {
+"goal": "Find the Glue",
+"detail": "Arche pushes the block on the leftmost platform while Sana or Stella holds it; one member on the rightmost platform, the other two jump to the highest: it lifts the rightmost one to the lever"
+},
+"story-day11g@679565": {
+"goal": "Find the Poton Sap and the Rozack Polish",
+"detail": "Poton Sap: from the area start, past the stairs, right, drop down the pit, right stairs down; the key starts the platforms. Rozack Polish: left stairs down twice, unlock the right, leap off the far-right ledge: the chest outside"
+},
+"story-day11g@732565": {
+"goal": "Fix the pot",
+"detail": "Save in the bedroom first. Push the numbered blocks I-IX into place (VII goes far left first; IX off the left edge; VIII off the right edge)"
+},
+"story-day11g@752849": {
+"goal": "Fix the pot",
+"detail": "Push the numbered blocks I-IX into place (VII far left first; IX off the left edge; VIII off the right edge, V onto VIII)"
+},
 "story-day11g@759513": null
 }
