@@ -64,10 +64,17 @@ def main():
         from concurrent.futures import ThreadPoolExecutor
         cuts = [1 + (total - 1) * k // split for k in range(split)] + [total]
         cuts = [c - (c - 1) % 4 for c in cuts[:-1]] + [total]
-        def part(k):
-            return rd("scan", run, "--from", str(cuts[k]), "--to", str(cuts[k + 1] - 1 if k < split - 1 else total),
-                      "--watch", ",".join(cols), "--every", "4", "--fresh")
-        with ThreadPoolExecutor(split) as ex:
+        def part(k):                    # each part cached in its own file: a failed part is retried alone
+            pp = os.path.join(OUT, f"{leaf}.part{k}of{split}")
+            if os.path.exists(pp):
+                return 0, open(pp).read()
+            rc, out = rd("scan", run, "--from", str(cuts[k]), "--to", str(cuts[k + 1] - 1 if k < split - 1 else total),
+                         "--watch", ",".join(cols), "--every", "4", "--fresh")
+            ls = [l for l in out.splitlines() if l.startswith("scan ") or re.match(r"\s+\d+ ", l)]
+            if not rc and ls and ls[0].startswith("scan "):
+                open(pp, "w").write(out)
+            return rc, out
+        with ThreadPoolExecutor(int(os.environ.get("NAV_PAR", "2"))) as ex:
             res = list(ex.map(part, range(split)))
         lines = []
         for k, (rc, out) in enumerate(res):
