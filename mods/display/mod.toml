@@ -1,7 +1,7 @@
 [mod]
 id          = "display"
 name        = "Display Settings"
-version     = "0.1.1"
+version     = "0.1.2"
 description = "A Display Settings page in the game's own Options (title and in-game): display mode, window size, scaling, widescreen aspect ratio, HUD position, frame rate (smoothed above 60) and VSync. Saved in oss_mods.cfg; applied at start."
 authors     = ["Francesco149"]
 target_games = ["sotes_en"]
@@ -20,7 +20,7 @@ label       = "Display mode (windowed / borderless)"
 type        = "int"
 default     = 0
 min         = 0
-max         = 4
+max         = 8
 label       = "Window size (x 640x480; 0 = not set)"
 
 [config.filter]

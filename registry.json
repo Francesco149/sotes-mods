@@ -48,29 +48,6 @@
       "target_games": ["sotes_en"],
       "versions": [
         {
-          "version": "1.0.0",
-          "released": "2026-07-20",
-          "notes": "First release. The stock loader UI: every built-in mod.game.* module with an enable/disable toggle (persisted to mod.config) + a live roster readout.",
-          "min_loader": "0.1.0",
-          "requires": {},
-          "files": [
-            {
-              "kind": "download",
-              "dest": "mods/dashboard/init.lua",
-              "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.0/init.lua",
-              "sha256": "5ec5950a2787717cbbb121395be8f7057b397edbc07507f475735999b06c96b5",
-              "size": 3887
-            },
-            {
-              "kind": "download",
-              "dest": "mods/dashboard/mod.toml",
-              "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.0/mod.toml",
-              "sha256": "4a201c3715b3a6f911a544a3432850f76d46227a4ed67402fae81a896de1af77",
-              "size": 768
-            }
-          ]
-        },
-        {
           "version": "1.0.1",
           "released": "2026-11-29",
           "notes": "The Modules panel starts collapsed; combat stats read effective/base, as on the status screen.",
@@ -89,6 +66,29 @@
               "dest": "mods/dashboard/mod.toml",
               "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.1/mod.toml",
               "sha256": "ef23bb06a70f50dc2be847103bac3d21c26d1a6178d1aebc750c19c6c8eefad1",
+              "size": 768
+            }
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "released": "2026-07-20",
+          "notes": "First release. The stock loader UI: every built-in mod.game.* module with an enable/disable toggle (persisted to mod.config) + a live roster readout.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/dashboard/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.0/init.lua",
+              "sha256": "5ec5950a2787717cbbb121395be8f7057b397edbc07507f475735999b06c96b5",
+              "size": 3887
+            },
+            {
+              "kind": "download",
+              "dest": "mods/dashboard/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/dashboard-1.0.0/mod.toml",
+              "sha256": "4a201c3715b3a6f911a544a3432850f76d46227a4ed67402fae81a896de1af77",
               "size": 768
             }
           ]
