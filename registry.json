@@ -109,6 +109,7 @@
       "description": "Cheats + sandbox for every edition (2012 EN, SE EN / JP): god mode, heal, gold, dialogue skip, teleport to the cursor, warp to any room, give any item, spawn any character. Each is the game's own mechanism via the loader's mod.game ops. Replaces the injected EN-SE trainer.",
       "keywords": ["trainer", "cheat", "teleport", "god", "warp", "items", "sandbox", "debug"],
       "target_games": ["sotes_en"],
+      "opt_in": true,
       "versions": [
         {
           "version": "0.2.0",
@@ -239,6 +240,7 @@
       "description": "Proof of concept for custom content: a new door in Arche's house leads to the Mod Hall, a custom room built from stock tiles where NPCs drive the game's own systems from Lua, plus custom sprites — a recoloured NPC, Bit (a new character type) and the Glitch Cube (a new monster type) in a custom arena.",
       "keywords": ["testroom", "demo", "custom room", "sprites", "example", "content"],
       "target_games": ["sotes_en"],
+      "opt_in": true,
       "versions": [
         {
           "version": "0.4.1",
