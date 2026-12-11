@@ -141,6 +141,7 @@
       "description": "A Recettear crossover: Recette and Tear run a branch of their item shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of chambers every visit, with its monsters, treasure and lose-your-finds rule). Needs your own copy of Recettear: its sprites, portraits, icons, tables and music are converted once at first launch.",
       "keywords": ["recettear", "crossover", "shop", "dungeon", "content", "items"],
       "target_games": ["sotes_en"],
+      "needs_game": { "name": "Recettear", "steam_app": 70400, "dir": "Recettear" },
       "versions": [
         {
           "version": "0.4.1",
