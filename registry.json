@@ -142,7 +142,11 @@
       "description": "A Recettear crossover: Recette and Tear run a branch of their item shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of chambers every visit, with its monsters, treasure and lose-your-finds rule). Needs your own copy of Recettear: its sprites, portraits, icons, tables and music are converted once at first launch.",
       "keywords": ["recettear", "crossover", "shop", "dungeon", "content", "items"],
       "target_games": ["sotes_en"],
-      "needs_game": { "name": "Recettear", "steam_app": 70400, "dir": "Recettear" },
+      "needs_game": {
+        "name": "Recettear",
+        "steam_app": 70400,
+        "dir": "Recettear"
+      },
       "versions": [
         {
           "version": "0.4.1",
@@ -288,6 +292,29 @@
       "keywords": ["display", "widescreen", "refresh", "fps", "vsync", "window", "qol"],
       "target_games": ["sotes_en"],
       "versions": [
+        {
+          "version": "0.1.2",
+          "released": "2026-12-11",
+          "notes": "The page offers what fits your screen: window sizes, shapes no wider than it, frame rates up to its refresh rate. Borderless comes first and is the default. With loader 0.2.0 the saved settings apply from the loading screen on.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/display/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/display-0.1.2/init.lua",
+              "sha256": "76fbc2b630af67af28fc41a5226aec12df18af456f45332c1b4fe4b9569c7ec4",
+              "size": 7237
+            },
+            {
+              "kind": "download",
+              "dest": "mods/display/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/display-0.1.2/mod.toml",
+              "sha256": "c7f4aeb8696749d85f71885c02eafc7c410c53db86c1428c93d4366e4d0839e3",
+              "size": 1392
+            }
+          ]
+        },
         {
           "version": "0.1.1",
           "released": "2026-12-06",
