@@ -418,6 +418,43 @@
       "target_games": ["sotes_en"],
       "versions": [
         {
+          "version": "0.1.1",
+          "released": "2026-12-20",
+          "notes": "The minimap, the objective arrow and the hint no longer cover the menus: they hide while a menu is open.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/nav/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.1/init.lua",
+              "sha256": "fd22d8e717bc6adca0126172846381e26f533194736d43f27b539b044fe42f77",
+              "size": 24274
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.1/mod.toml",
+              "sha256": "da75ac532dd830c9c597f5cd2d89c89b1cc5c4d8bc049dd1d5a8f376e8ce7273",
+              "size": 1814
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/route.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.1/route.lua",
+              "sha256": "c104b934c25bf541b33e1dfd5551a591b4ba3623cfd0dbf5d2483c66fc4bcd4b",
+              "size": 40893
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/worldmap.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.1.1/worldmap.lua",
+              "sha256": "5f7e3489542966356d33cc05bf3a27c1fe3be30c7482edfb8eae4b4249ea2e00",
+              "size": 27833
+            }
+          ]
+        },
+        {
           "version": "0.1.0",
           "released": "2026-12-06",
           "notes": "First release. Never get lost: the area to go to next, an arrow toward its door, a minimap of the room and a hand-painted world map (M), from full verified playthroughs. More help only when you ask (H): what to do there, then the solution. Pad (loader 0.1.0 release): View = hints, L3 = world map. The world map is painted once per view width in small slices and cached in mod_data\\nav.",
