@@ -493,5 +493,13 @@
         }
       ]
     }
-  ]
+  ],
+  "launcher": {
+    "version": "0.2.3",
+    "linux": {
+      "url": "https://github.com/Francesco149/sotes-mod-loader/releases/download/v0.2.3/FortuneSummonersModLauncher",
+      "sha256": "3ed6d7aca555f20c1642ffb071a51ebbc0142807c075b3942eb30577cd7003d0",
+      "size": 16892312
+    }
+  }
 }
