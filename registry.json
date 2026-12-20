@@ -363,6 +363,29 @@
       "target_games": ["sotes_en"],
       "versions": [
         {
+          "version": "0.3.1",
+          "released": "2026-12-20",
+          "notes": "For the 2026-12-20 Steam update of the Special Edition (Japanese event voices): the character preview on the Wardrobe page reads the right animation again on the English version. Needs SotES Mod Loader 0.2.1 on the updated game.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/wardrobe/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/wardrobe-0.3.1/init.lua",
+              "sha256": "ca39414463024501e1e07a2d35edd53674513b1af2534c3fae9e0cf0f3729f53",
+              "size": 17844
+            },
+            {
+              "kind": "download",
+              "dest": "mods/wardrobe/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/wardrobe-0.3.1/mod.toml",
+              "sha256": "c9abc63de6158d3a85213711b17c3e7b4af3e8a72c0eafe386ba45821b473e72",
+              "size": 972
+            }
+          ]
+        },
+        {
           "version": "0.3.0",
           "released": "2026-11-29",
           "notes": "First release. Needs loader api 1.15 (the 2026-11-29 nightly or newer). Per-region colours or 8 whole-outfit presets, live preview on the page.",
