@@ -8,7 +8,8 @@
 local game, gfx, cfg = mod.game, mod.gfx, mod.config
 local ffi = require('ffi')
 pcall(ffi.cdef, [[ short __stdcall GetAsyncKeyState(int vKey); ]])
-local user32 = ffi.load('user32')
+pcall(ffi.cdef, [[ unsigned long __stdcall GetTickCount(void); ]])
+local user32, kernel32 = ffi.load('user32'), ffi.load('kernel32')
 local floor, min, max, abs, sqrt, atan2, cos, sin, pi =
   math.floor, math.min, math.max, math.abs, math.sqrt, math.atan2, math.cos, math.sin, math.pi
 
@@ -497,12 +498,21 @@ nav.toggle_map = function(on) if on == nil then map_open = not map_open else map
 
 -- ── the frame ────────────────────────────────────────────────────────────────────────────────────────────
 local frame_n = 0
+-- the world ticks (60 a second) only in free roam: no tick for 60 ms = a menu, the pause screen or a room change is up,
+-- and the overlay would lie on top of it.  No tick seen yet (the hook isn't there on this build) = don't hide.
+local ticks, ticks_seen, tick_ms = 0, 0, nil
+if game.script and game.script.on_tick then pcall(game.script.on_tick, function() ticks = ticks + 1 end) end
+local function roaming()
+  local now = tonumber(kernel32.GetTickCount())
+  if ticks ~= ticks_seen then ticks_seen, tick_ms = ticks, now end
+  return tick_ms == nil or (now - tick_ms) % 4294967296 < 60
+end
 mod.on_frame(function()
   frame_n = frame_n + 1
   local ok, err = pcall(function()
-    local pe = pad_edges()
+    local pe, roam = pad_edges(), roaming()
     if key_edge(cfg.get('map_key') or 77) or bit.band(pe, PAD_MAP) ~= 0 then map_open = not map_open end
-    if (key_edge(cfg.get('hint_key') or 72) or bit.band(pe, PAD_HINT) ~= 0) and st.room and not game.map.event() then more_hints() end
+    if (key_edge(cfg.get('hint_key') or 72) or bit.band(pe, PAD_HINT) ~= 0) and st.room and roam and not game.map.event() then more_hints() end
     if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm(view_w()) end   -- paint the world map ahead (at the view's width)
     if frame_n % 2 == 0 or not st.room then refresh(frame_n) end
     if not st.room then return end
@@ -511,7 +521,7 @@ mod.on_frame(function()
       WORLD.draw(gfx, vw, nav, st, frame_n)
       return
     end
-    if game.map.event() then return end
+    if not roam or game.map.event() then return end
     local hx, hy, hw
     if cfg.get('minimap') ~= false then hx, hy, hw = draw_minimap(vw, frame_n) end
     if cfg.get('arrow') ~= false then draw_arrow(vw, frame_n) end
