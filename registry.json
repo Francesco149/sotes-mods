@@ -2,11 +2,11 @@
   "registry_version": 1,
   "source": {
     "name": "sotes-mods",
-    "description": "Francesco149's mods for Fortune Summoners: the EN-SE trainer and the Japanese voice patch. This is the default source shipped with the SotES Mod Loader.",
+    "description": "Francesco149's mods for Fortune Summoners. This is the default source shipped with the SotES Mod Loader.",
     "homepage": "https://github.com/Francesco149/sotes-mods",
     "maintainer": "Francesco149"
   },
-  "_note": "autoload, dashboard, trainer, recettear, testroom, display, wardrobe and nav have loader-based releases (tags <id>-<version>, assets hosted on this repo's GitHub releases); ennse_voice is still being ported, so its versions[] stays empty until released. Convention: each mod releases under a `<id>-<version>` git tag on this repo, but a download `url` may point anywhere — a source repo can be registry-only and host files elsewhere. Schema: sotes-mod-loader/docs/REGISTRY.md.",
+  "_note": "autoload, dashboard, trainer, recettear, testroom, display, wardrobe and nav have loader-based releases (tags <id>-<version>, assets hosted on this repo's GitHub releases). Convention: each mod releases under a `<id>-<version>` git tag on this repo, but a download `url` may point anywhere — a source repo can be registry-only and host files elsewhere. Schema: sotes-mod-loader/docs/REGISTRY.md.",
   "mods": [
     {
       "id": "autoload",
@@ -94,14 +94,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "ennse_voice",
-      "name": "Japanese Voice Patch (EN-SE)",
-      "description": "Restores the Japanese dialogue voices in the English Special Edition. English text, Japanese spoken lines; the exe is never modified. You supply sotesx_s.dll from your own Japanese copy.",
-      "keywords": ["voice", "japanese", "audio", "dialogue", "ense", "jp"],
-      "target_games": ["sotes_en"],
-      "versions": []
     },
     {
       "id": "trainer",
