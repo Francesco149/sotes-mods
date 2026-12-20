@@ -279,7 +279,7 @@ if not page then mod.log("Options page not added: " .. tostring(err)) end
 -- +0x44 — Arche / Sana 0,1,2,1,0,1,2,1,0,1,2,3,0,1,2,1,0,3,2,3 at 14 ticks, Stella 24 steps), read from the exe at
 -- these addresses (checked against a live character's clip, SE EN / JP); played on the game's 16 ms tick clock.
 local STAND = {
-  ["ense-en"] = { arche = 0x600bd8, sana = 0x600bd8, stella = 0x600d70 },
+  ["ense-en"] = { arche = 0x601bd8, sana = 0x601bd8, stella = 0x601d70 },
   ["ense-jp"] = { arche = 0x5febd8, sana = 0x5febd8, stella = 0x5fed70 },
 }
 local clips = {}
