@@ -9,11 +9,10 @@ Adding this repo as a source in the launcher means you trust it to list honest f
 hashes; the launcher then verifies every downloaded file against the pinned `sha256`
 (see [`../sotes-mod-loader/docs/REGISTRY.md`](../sotes-mod-loader/docs/REGISTRY.md)).
 
-## Showcase
+## Features
 
-What the loader's content API can do today. Both mods below are Lua only, ship none of either game's
-files, and load side by side. Screenshots are from the English Special Edition on Windows (the setup
-prompt is from a Wine run).
+What the mods do, and how each piece gets into the game. They are Lua only, ship none of either game's files, and load
+side by side.
 
 ### Recettear: Tonkiness Branch (`recettear`)
 
@@ -22,47 +21,48 @@ the storeroom behind Arche's family shop. You order stock wholesale from Tear, m
 customers walk in and haggle, level up as a merchant and pay off the branch's loan. It is optional and
 never blocks the story: customers only come back after you have been out visiting other rooms.
 
-| | |
-|---|---|
-| ![Recette's menu](docs/img/recettear-menu.png) | ![A customer with his own portrait](docs/img/recettear-customer.png) |
-| Recette, Tear and the shelves in the new room; the game's own dialogue box and choice list | A Recettear customer at the counter, with his Recettear portrait |
-| ![Naming a price](docs/img/recettear-price.png) | ![Tear's wholesale list](docs/img/recettear-wholesale.png) |
-| Naming a price: under the customer's limit sells, a little over gets a counter-offer | Tear, with her own portrait: wholesale orders by category, the loan, your merchant record |
-| ![Tear's stock list](docs/img/recettear-stock.png) | ![Slimes in the cellar](docs/img/recettear-cellar.png) |
-| The wholesale list (items and prices come from the game's own item table) | Recettear's slime and mushroom as real monsters: they fight, take damage and show in the target window |
-| ![The first-time setup prompt](docs/img/setup-consent.png) | |
-| The one-time setup asks first, with a security warning | |
+**The shop**
+
+- **Wholesale**: Tear takes orders by category; items and prices come from the game's own item table.
+- **The counter**: customers walk in and pick something from your shelves, and you name a price. Under the customer's limit
+  it sells, just under it earns a bonus, a little over gets a counter-offer, far over and they walk out.
+- **Combos**: sales on the first price build one, and it multiplies the merchant experience.
+- **Six merchant levels and eight kinds of customer** (Little Girl, Townswoman, Townsman, Old Gentleman, Louie, Guild Master,
+  Charme, Alouette), each with a budget, a patience and favourite goods. The richer ones come as you level up.
+- **The loan**: the branch's debt, paid off in instalments. Tear keeps your merchant record.
+
+**What it adds to the game**
+
+- A new door in the storeroom, the shop room behind it, and a cellar.
+- Recette, Tear and the customers, with their own Recettear sprites and portraits, in the game's own dialogue box.
+- Recettear's slime and mushroom in the cellar as real monsters: they fight, take damage, drop loot and show in the target
+  window.
+- 42 of Recettear's items as real items, with their own names, descriptions, numbers and icons, and a starter kit from Tear.
+- Recettear's shop music in the branch, at the game's music volume (can be turned off).
+- A one-time setup that asks first, with a security warning, and says exactly what it reads and writes.
 
 #### The Hall of Trials
 
-Recette can also send you into **the Hall of Trials**, Recettear's first dungeon, rebuilt as side-scrolling
-floors of this game. Recettear carves each floor as a maze on a grid of rooms, new on every visit; here the
-same maze stands upright: a grid of chambers joined by doorways and by shafts you climb on jump-through ledges
-(and drop back down). The first two floors are the Hall itself, brick halls drawn with the game's grey ruin
-tiles (pillars, friezes, a door where you came in, a stairway behind the circle); the next two are the caves
-under it, drawn with the Mountain Cave tiles; the fifth is the vault. Recettear's monsters from that dungeon
-live there — green and red slimes, kobolds, green ropers — at Recettear's own strength relative to each other
-(the green slime is this game's Green Slime; the rest keep Recettear's proportions and its growth per floor, so
-the Hall tops out early in the game), with the drops Recettear gives them, and the game's own treasure chests
-hold Recettear's dungeon-1 treasure (more and better the deeper you go), in the maze's dead ends. A magic
-circle on each floor asks "Go to the next floor?"; the vault's circle leads home. If the party falls, the
-game's own Game Over runs as usual, and then Recettear's rule applies: everything you found down there is
-lost except one item, which Tear carries out with you. Back at the branch, Recette puts your finds on the
-shelves, and customers like Recettear's goods.
+Recette can also send you into **the Hall of Trials**, Recettear's first dungeon, rebuilt as side-scrolling floors of this
+game.
 
-| | |
-|---|---|
-| ![A Hall of Trials floor](docs/img/hall-floor.png) | ![A shaft](docs/img/hall-shaft.png) |
-| 1F: the door you came in by, in a brick hall made of the game's ruin tiles | A shaft between two chambers: ledges you jump up through |
-| ![The caves under the Hall](docs/img/hall-cave.png) | ![The magic circle](docs/img/hall-circle.png) |
-| 3F: the caves under the Hall, plank ledges in a shaft | The magic circle in front of the way down |
-| ![Recettear's monsters](docs/img/hall-monsters.png) | ![Fallen](docs/img/hall-fallen.png) |
-| Green roper, kobold, red and green slimes, in their Recettear sprites (a floor of version 0.3) | After a Game Over: Tear explains the guild's rule |
+- **A new maze on every visit.** Recettear carves each floor as a maze on a grid of rooms; here the same maze stands upright:
+  a grid of chambers joined by doorways, and by shafts you climb on jump-through ledges (and drop back down).
+- **Five floors.** 1F and 2F are the Hall itself, brick halls drawn with the game's grey ruin tiles (pillars, friezes, a door
+  where you came in, a stairway behind the circle). 3F and 4F are the caves under it, drawn with the Mountain Cave tiles.
+  The fifth is the vault.
+- **The magic circle** on each floor asks "Go to the next floor?"; the vault's circle leads home.
+- **Recettear's monsters**: green and red slimes, kobolds and green ropers in their Recettear sprites, with the drops
+  Recettear gives them. The green slime is as strong as this game's Green Slime; the rest keep Recettear's proportions and
+  its growth per floor, so the Hall tops out early in the game.
+- **Recettear's dungeon-1 treasure** in the game's own chests, in the maze's dead ends: more and better the deeper you go.
+- **If the party falls**, the game's own Game Over runs as usual, and then Recettear's rule applies: everything you found
+  down there is lost except one item, which Tear carries out with you.
+- **Back at the branch**, Recette puts your finds on the shelves, and customers like Recettear's goods.
 
 As in Recettear, the Hall has no boss: its last floor holds a treasure chest and the way out.
-(These screenshots are from a Wine run.)
 
-**You need your own copy of Recettear** (Steam). On first start the loader shows the prompt above; if
+**You need your own copy of Recettear** (Steam). On first start the loader asks; if
 you agree, the mod finds Recettear through Steam, converts the sprites, portraits and shop music it
 needs (about 25 seconds) and stores them in `mod_data\recettear` beside the game. Decline and the game
 starts without the mod.
@@ -103,10 +103,12 @@ Known limitations:
 The mod the content API was built against: a new door in Arche's house leads to the Mod Hall, where
 each character shows off one system.
 
-| | |
-|---|---|
-| ![The Mod Hall](docs/img/testroom-hall.png) | ![Bit and the Arena Master](docs/img/testroom-bit.png) |
-| The hall: a new room made from the house's own tiles, with a guide, a merchant, an innkeeper, a warp mage, a bard and an arena master | The Arena Master talking; beside Arche stands Bit, a new character drawn from the mod's own sprite sheet |
+- **The Mod Hall**: a new room made from the house's own tiles, with a guide, a merchant, an innkeeper, a warp mage, a bard
+  and an arena master, each running one of the game's own systems from Lua: choices and a quiz, a shop, an inn with storage,
+  warps, synthesized sounds, a fight with a reward. A bookshelf opens the game's book reader.
+- **Bit**: a new character drawn from the mod's own sprite sheet, with a patrol and a 13-second dance to his own tune.
+- **The Glitch Cube**: a new monster with its own sheet. It teleports, and splits in two when it dies.
+- **A recoloured guide**, to show the smallest possible sprite change.
 
 | piece | how it is injected | how native it is |
 |---|---|---|
@@ -126,12 +128,17 @@ Two new pages in the game's own **Options** (on the title screen, and F1 → Sys
 *Default Settings* / *Cancel Changes* / *Save and Exit* buttons — with the mod's rows (loader API 1.14,
 `mod.ui.native`).
 
-| | |
-|---|---|
-| ![Display Settings](docs/img/display-page.png) | ![Wardrobe](docs/img/wardrobe-page.png) |
-| **Display Settings**: window or borderless, window size, scaling, widescreen aspect ratio and HUD position, frame rate, VSync — applied through the loader's graphics layer and kept between sessions | **Wardrobe**: hair, eyes, headwear, clothes, accent and boots for Arche, Sana and Stella, each *Original* or a colour from a list |
+**Display Settings** has seven rows, applied through the loader's graphics layer and kept between sessions:
 
-![Recoloured party](docs/img/wardrobe-field.png)
+| row | choices |
+|---|---|
+| Display Mode | Borderless, Windowed |
+| Window Size | 1x up to the largest that fits the screen; drag the edge for anything between |
+| Scaling | Pixel-perfect (whole multiples), Sharp (fills the screen, crisp pixels), Smooth (fills it, filtered) |
+| Aspect Ratio | Auto (the screen's shape), 4:3 (original), 16:10, 16:9, 21:9 |
+| HUD Position | Screen edges, 75%, 50%, 25%, 4:3 frame |
+| Frame Rate | Auto (the screen's refresh), 60 (original), 120, 144, 165, 240 |
+| VSync | On, Off |
 
 **Widescreen** (16:10, 16:9, 21:9 or the screen's own shape): the game itself draws the wider view — more of the
 world at the sides, the HUD at the screen edges (or anywhere back to the 4:3 frame), menus, message boxes and the
@@ -139,13 +146,35 @@ title kept in the middle, fades and cutscene bars across the whole width. **Fram
 screen's refresh): each picture is drawn between the last two game ticks, so scrolling and movement are smooth on
 120 / 144 / 240 Hz screens while the game still runs at its own speed and its animations keep their own timing.
 
-| | |
-|---|---|
-| ![Widescreen field](docs/img/widescreen-field.png) | ![Widescreen menu](docs/img/widescreen-menu.png) |
+**Wardrobe** recolours Arche, Sana and Stella:
+
+- Six regions each: hair, eyes, headwear, clothes, accent (Arche's cape, Sana's sleeves, the front of Stella's skirt), boots.
+- 12 hair colours, 8 eye colours and 12 fabric colours, each next to *Original*.
+- Eight presets for the whole outfit: Original, Crimson, Midnight, Forest, Snow, Sakura, Ocean, Sunflower.
 
 The wardrobe page shows the character as you step the colours. The wardrobe rewrites the colour ramps of every field sprite sheet of the character (walking, sword swings,
 pyjamas…) and lets the game decode them again, so the new colours show everywhere she is drawn in the field. Her
 portraits (the HUD face, dialogue pictures) keep their original colours: they are paintings, not palette art.
+
+### Navigator (`nav`)
+
+Where to go next, without spoilers unless you ask. The route comes from full verified playthroughs of the game (170 steps),
+and your own save's story flags pick the current one.
+
+- **Next area**: one line under the minimap names the place to go to, nothing more.
+- **Arrow** toward the objective, or toward the door that leads there.
+- **Minimap** of the room: its walls, doors, people, chests and save statues, read live from the room's own map.
+- **Hints on request**: `H` (View on a pad) says what to do there and the way through; again, the solution.
+- **World map**: `M` (L3 on a pad). A parchment map painted by the mod and laid out from the game's own doors, with where you
+  are, the objective and the route between them. The game itself has no world map.
+- Hides while a menu is open. Minimap, arrow, hint line, sizes and keys are all settings.
+
+### Trainer (`trainer`), Loader Dashboard (`dashboard`), Auto-Load Save (`autoload`)
+
+- **Trainer**, on every edition: god mode, heal, gold, dialogue skip, teleport to the cursor (`F7`), warp to any room, give any
+  item, spawn and remove any character. Each action is the game's own mechanism.
+- **Dashboard**: every built-in module of the loader with an on / off switch, and live party stats.
+- **Auto-Load Save**: from the start straight into a save of your choice.
 
 ## Mods
 
@@ -154,15 +183,16 @@ portraits (the HUD face, dialogue pictures) keep their original colours: they ar
 | `dashboard` | Loader Dashboard | The **stock loader UI**: every built-in `mod.game.*` module with an enable/disable toggle (a crash valve), persisted, + live roster stats. Recommended default. |
 | `autoload` | Auto-Load Save | Launch straight into a save (config: `slot`). Orchestrates the loader's `mod.game.save` op. |
 | `trainer` | Trainer | God mode / heal / gold / teleport to the cursor (F7) / warp to any room / give any item, every edition — over the loader's sandbox ops (api 1.6). Panels in the loader UI; `_G.trainer` for agents. Released: `trainer-0.2.0`. |
-| `recettear` | Recettear: Tonkiness Branch | A Recettear crossover (loader api 1.13): Recette and Tear run a branch of their shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of brick halls and caves every visit, with its monsters, treasure and lose-your-finds rule). Sprites, portraits, item icons, tables and music are converted once from your own copy of Recettear. See the showcase above. Released: `recettear-0.4.1` (loader 0.1.0+; with 0.1.2+ it stays off quietly when Recettear is not installed). |
+| `recettear` | Recettear: Tonkiness Branch | A Recettear crossover (loader api 1.13): Recette and Tear run a branch of their shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of brick halls and caves every visit, with its monsters, treasure and lose-your-finds rule). Sprites, portraits, item icons, tables and music are converted once from your own copy of Recettear. See Features above. Released: `recettear-0.4.1` (loader 0.1.0+; with 0.1.2+ it stays off quietly when Recettear is not installed). |
 | `testroom` | Test Room | Proof of concept for custom content (loader api 1.11): a new door in Arche's house leads to the Mod Hall, a new room built from stock tiles where NPCs drive the game's own systems from Lua (shop, inn, books, warps, synthesized sounds), plus custom sprites — a recoloured NPC, Bit (a new character type under its own code, placed by the map: own sprite sheet + animations + a 13-second dance to his own tune) and the Glitch Cube (a new monster type: own sheet + Lua behaviours). The custom sprites live in sprite banks past the game's own. Maps are built at load from your own game data; the only shipped art is the mod's own (`bit.bmp`, `cube.bmp`, drawn by `art/make_art.py`). Released: `testroom-0.4.1`. |
-| `display` | Display Settings | A Display Settings page in the game's own Options (loader api 1.14): widescreen on the game's own renderer, frame rates above 60 (interpolated, game speed unchanged), VSync, window size, scaling, HUD position. Released: `display-0.1.0` (needs the 2026-11-29 loader nightly or newer). |
+| `display` | Display Settings | A Display Settings page in the game's own Options (loader api 1.14): widescreen on the game's own renderer, frame rates above 60 (interpolated, game speed unchanged), VSync, window size, scaling, HUD position. Released: `display-0.1.2` (needs the 2026-11-29 loader nightly or newer). |
+| `nav` | Navigator | The next area, an arrow, a minimap, hints and solutions on request, a world map (loader api 1.16). Released: `nav-0.1.1`. |
 | `wardrobe` | Wardrobe | Recolour Arche, Sana and Stella (loader api 1.15): per-region colours or whole-outfit presets from a Wardrobe page in the Options, with a live preview; every field sprite of hers is recoloured. Released: `wardrobe-0.3.1` (needs the 2026-11-29 loader nightly or newer). |
 
 ## Status
 
-**WIP.** `autoload`, `dashboard`, `trainer`, `recettear`, `testroom`, `display` and `wardrobe` have loader-based releases
-(`autoload-1.0.0`, `dashboard-1.0.1`, `trainer-0.2.0`, `recettear-0.4.1`, `testroom-0.4.1`, `display-0.1.0`, `wardrobe-0.3.1`).
+**WIP.** `autoload`, `dashboard`, `trainer`, `recettear`, `testroom`, `display`, `wardrobe` and `nav` have loader-based releases
+(`autoload-1.0.0`, `dashboard-1.0.1`, `trainer-0.2.0`, `recettear-0.4.1`, `testroom-0.4.1`, `display-0.1.2`, `wardrobe-0.3.1`, `nav-0.1.1`).
 
 ## Releases
 
