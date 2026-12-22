@@ -11,10 +11,88 @@ hashes; the launcher then verifies every downloaded file against the pinned `sha
 
 ## Features
 
-What the mods do, and how each piece gets into the game. They are Lua only, ship none of either game's files, and load
-side by side.
+What the mods do, and how the pieces get into the game. They are Lua only, ship none of either game's files, and load side
+by side. Enhancements come first; the Test Room and the Recettear crossover at the end are experimental.
 
-### Recettear: Tonkiness Branch (`recettear`)
+### Display Settings (`display`) and Wardrobe (`wardrobe`)
+
+Two new pages in the game's own **Options** (on the title screen, and F1 → System → Options in game), right after
+*Graphics Settings*. They are the game's own options page — same frame, cursor, choice lists, help line and
+*Default Settings* / *Cancel Changes* / *Save and Exit* buttons — with the mod's rows (loader API 1.14,
+`mod.ui.native`).
+
+**Display Settings** has seven rows, applied through the loader's graphics layer and kept between sessions:
+
+| row | choices |
+|---|---|
+| Display Mode | Borderless, Windowed |
+| Window Size | 1x up to the largest that fits the screen; drag the edge for anything between |
+| Scaling | Pixel-perfect (whole multiples), Sharp (fills the screen, crisp pixels), Smooth (fills it, filtered) |
+| Aspect Ratio | Auto (the screen's shape), 4:3 (original), 16:10, 16:9, 21:9 |
+| HUD Position | Screen edges, 75%, 50%, 25%, 4:3 frame |
+| Frame Rate | Auto (the screen's refresh), 60 (original), 120, 144, 165, 240 |
+| VSync | On, Off |
+
+**Widescreen** (16:10, 16:9, 21:9 or the screen's own shape): the game itself draws the wider view — more of the
+world at the sides, the HUD at the screen edges (or anywhere back to the 4:3 frame), menus, message boxes and the
+title kept in the middle, fades and cutscene bars across the whole width. **Frame rate** above 60 (up to the
+screen's refresh): each picture is drawn between the last two game ticks, so scrolling and movement are smooth on
+120 / 144 / 240 Hz screens while the game still runs at its own speed and its animations keep their own timing.
+
+**Wardrobe** recolours Arche, Sana and Stella:
+
+- Six regions each: hair, eyes, headwear, clothes, accent (Arche's cape, Sana's sleeves, the front of Stella's skirt), boots.
+- 12 hair colours, 8 eye colours and 12 fabric colours, each next to *Original*.
+- Eight presets for the whole outfit: Original, Crimson, Midnight, Forest, Snow, Sakura, Ocean, Sunflower.
+
+The wardrobe page shows the character as you step the colours. The wardrobe rewrites the colour ramps of every field sprite sheet of the character (walking, sword swings,
+pyjamas…) and lets the game decode them again, so the new colours show everywhere she is drawn in the field. Her
+portraits (the HUD face, dialogue pictures) keep their original colours: they are paintings, not palette art.
+
+### Navigator (`nav`)
+
+Where to go next, without spoilers unless you ask. The route comes from full verified playthroughs of the game (170 steps),
+and your own save's story flags pick the current one.
+
+- **Next area**: one line under the minimap names the place to go to, nothing more.
+- **Arrow** toward the objective, or toward the door that leads there.
+- **Minimap** of the room: its walls, doors, people, chests and save statues, read live from the room's own map.
+- **Hints on request**: `H` (View on a pad) says what to do there and the way through; again, the solution.
+- **World map**: `M` (L3 on a pad). A parchment map painted by the mod and laid out from the game's own doors, with where you
+  are, the objective and the route between them. The game itself has no world map.
+- Hides while a menu is open. Minimap, arrow, hint line, sizes and keys are all settings.
+
+### Trainer (`trainer`), Loader Dashboard (`dashboard`), Auto-Load Save (`autoload`)
+
+- **Trainer**, on every edition: god mode, heal, gold, dialogue skip, teleport to the cursor (`F7`), warp to any room, give any
+  item, spawn and remove any character. Each action is the game's own mechanism.
+- **Dashboard**: every built-in module of the loader with an on / off switch, and live party stats.
+- **Auto-Load Save**: from the start straight into a save of your choice.
+
+### Experimental: Test Room (`testroom`)
+
+The mod the content API was built against: a new door in Arche's house leads to the Mod Hall, where
+each character shows off one system.
+
+- **The Mod Hall**: a new room made from the house's own tiles, with a guide, a merchant, an innkeeper, a warp mage, a bard
+  and an arena master, each running one of the game's own systems from Lua: choices and a quiz, a shop, an inn with storage,
+  warps, synthesized sounds, a fight with a reward. A bookshelf opens the game's book reader.
+- **Bit**: a new character drawn from the mod's own sprite sheet, with a patrol and a 13-second dance to his own tune.
+- **The Glitch Cube**: a new monster with its own sheet. It teleports, and splits in two when it dies.
+- **A recoloured guide**, to show the smallest possible sprite change.
+
+| piece | how it is injected | how native it is |
+|---|---|---|
+| Door, hall, arena | The house's map is edited in memory (one wall panel turned into a door) and new maps are built from its tiles; they are served through the loader's resource overlay, with new entries in the room table | Fully native |
+| Shop, inn, storage, books, warps, quiz | Lua scripts calling the game's own shop, inn, storage box, book reader, warp and choice list | Fully native UI and rules |
+| Bit and the recoloured guide | New sprite banks; Bit ships as a plain 8-bit BMP drawn for the mod | Native drawing; his patrol and dance are Lua moving a stock body |
+| Glitch Cube monster | A new character type over the slime, with a new sheet in the slime's layout | Native AI and combat; the teleport and the split on death are Lua |
+| Sounds and Bit's tune | Synthesized in Lua, played through the game's sound pools | Native playback |
+
+Known limitations: a save made inside the new rooms will not load if the mod is removed; the hall has only been played by hand on the English
+Special Edition (its automated test passes on all three editions).
+
+### Experimental: Recettear: Tonkiness Branch (`recettear`)
 
 A crossover with *Recettear: An Item Shop's Tale*. Recette and Tear open a branch of their item shop in
 the storeroom behind Arche's family shop. You order stock wholesale from Tear, mind the counter while
@@ -98,96 +176,18 @@ Known limitations:
   combos) with its own numbers, not Recettear's exact formulas.
 - Under Wine the dialogue text can look unevenly spaced; that is Wine's rendering of the game's font, not the mod.
 
-### Test Room (`testroom`) — the proof of concept
-
-The mod the content API was built against: a new door in Arche's house leads to the Mod Hall, where
-each character shows off one system.
-
-- **The Mod Hall**: a new room made from the house's own tiles, with a guide, a merchant, an innkeeper, a warp mage, a bard
-  and an arena master, each running one of the game's own systems from Lua: choices and a quiz, a shop, an inn with storage,
-  warps, synthesized sounds, a fight with a reward. A bookshelf opens the game's book reader.
-- **Bit**: a new character drawn from the mod's own sprite sheet, with a patrol and a 13-second dance to his own tune.
-- **The Glitch Cube**: a new monster with its own sheet. It teleports, and splits in two when it dies.
-- **A recoloured guide**, to show the smallest possible sprite change.
-
-| piece | how it is injected | how native it is |
-|---|---|---|
-| Door, hall, arena | Same as above: map edits and new maps through the resource overlay, new entries in the room table | Fully native |
-| Shop, inn, storage, books, warps, quiz | Lua scripts calling the game's own shop, inn, storage box, book reader, warp and choice list | Fully native UI and rules |
-| Bit and the recoloured guide | New sprite banks; Bit ships as a plain 8-bit BMP drawn for the mod | Native drawing; his patrol and dance are Lua moving a stock body |
-| Glitch Cube monster | A new character type over the slime, with a new sheet in the slime's layout | Native AI and combat; the teleport and the split on death are Lua |
-| Sounds and Bit's tune | Synthesized in Lua, played through the game's sound pools | Native playback |
-
-Known limitations: the same save caveat as above; the hall has only been played by hand on the English
-Special Edition (its automated test passes on all three editions).
-
-### Display Settings (`display`) and Wardrobe (`wardrobe`)
-
-Two new pages in the game's own **Options** (on the title screen, and F1 → System → Options in game), right after
-*Graphics Settings*. They are the game's own options page — same frame, cursor, choice lists, help line and
-*Default Settings* / *Cancel Changes* / *Save and Exit* buttons — with the mod's rows (loader API 1.14,
-`mod.ui.native`).
-
-**Display Settings** has seven rows, applied through the loader's graphics layer and kept between sessions:
-
-| row | choices |
-|---|---|
-| Display Mode | Borderless, Windowed |
-| Window Size | 1x up to the largest that fits the screen; drag the edge for anything between |
-| Scaling | Pixel-perfect (whole multiples), Sharp (fills the screen, crisp pixels), Smooth (fills it, filtered) |
-| Aspect Ratio | Auto (the screen's shape), 4:3 (original), 16:10, 16:9, 21:9 |
-| HUD Position | Screen edges, 75%, 50%, 25%, 4:3 frame |
-| Frame Rate | Auto (the screen's refresh), 60 (original), 120, 144, 165, 240 |
-| VSync | On, Off |
-
-**Widescreen** (16:10, 16:9, 21:9 or the screen's own shape): the game itself draws the wider view — more of the
-world at the sides, the HUD at the screen edges (or anywhere back to the 4:3 frame), menus, message boxes and the
-title kept in the middle, fades and cutscene bars across the whole width. **Frame rate** above 60 (up to the
-screen's refresh): each picture is drawn between the last two game ticks, so scrolling and movement are smooth on
-120 / 144 / 240 Hz screens while the game still runs at its own speed and its animations keep their own timing.
-
-**Wardrobe** recolours Arche, Sana and Stella:
-
-- Six regions each: hair, eyes, headwear, clothes, accent (Arche's cape, Sana's sleeves, the front of Stella's skirt), boots.
-- 12 hair colours, 8 eye colours and 12 fabric colours, each next to *Original*.
-- Eight presets for the whole outfit: Original, Crimson, Midnight, Forest, Snow, Sakura, Ocean, Sunflower.
-
-The wardrobe page shows the character as you step the colours. The wardrobe rewrites the colour ramps of every field sprite sheet of the character (walking, sword swings,
-pyjamas…) and lets the game decode them again, so the new colours show everywhere she is drawn in the field. Her
-portraits (the HUD face, dialogue pictures) keep their original colours: they are paintings, not palette art.
-
-### Navigator (`nav`)
-
-Where to go next, without spoilers unless you ask. The route comes from full verified playthroughs of the game (170 steps),
-and your own save's story flags pick the current one.
-
-- **Next area**: one line under the minimap names the place to go to, nothing more.
-- **Arrow** toward the objective, or toward the door that leads there.
-- **Minimap** of the room: its walls, doors, people, chests and save statues, read live from the room's own map.
-- **Hints on request**: `H` (View on a pad) says what to do there and the way through; again, the solution.
-- **World map**: `M` (L3 on a pad). A parchment map painted by the mod and laid out from the game's own doors, with where you
-  are, the objective and the route between them. The game itself has no world map.
-- Hides while a menu is open. Minimap, arrow, hint line, sizes and keys are all settings.
-
-### Trainer (`trainer`), Loader Dashboard (`dashboard`), Auto-Load Save (`autoload`)
-
-- **Trainer**, on every edition: god mode, heal, gold, dialogue skip, teleport to the cursor (`F7`), warp to any room, give any
-  item, spawn and remove any character. Each action is the game's own mechanism.
-- **Dashboard**: every built-in module of the loader with an on / off switch, and live party stats.
-- **Auto-Load Save**: from the start straight into a save of your choice.
-
 ## Mods
 
 | id | name | what |
 |---|---|---|
-| `dashboard` | Loader Dashboard | The **stock loader UI**: every built-in `mod.game.*` module with an enable/disable toggle (a crash valve), persisted, + live roster stats. Recommended default. |
-| `autoload` | Auto-Load Save | Launch straight into a save (config: `slot`). Orchestrates the loader's `mod.game.save` op. |
-| `trainer` | Trainer | God mode / heal / gold / teleport to the cursor (F7) / warp to any room / give any item, every edition — over the loader's sandbox ops (api 1.6). Panels in the loader UI; `_G.trainer` for agents. Released: `trainer-0.2.0`. |
-| `recettear` | Recettear: Tonkiness Branch | A Recettear crossover (loader api 1.13): Recette and Tear run a branch of their shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of brick halls and caves every visit, with its monsters, treasure and lose-your-finds rule). Sprites, portraits, item icons, tables and music are converted once from your own copy of Recettear. See Features above. Released: `recettear-0.4.1` (loader 0.1.0+; with 0.1.2+ it stays off quietly when Recettear is not installed). |
-| `testroom` | Test Room | Proof of concept for custom content (loader api 1.11): a new door in Arche's house leads to the Mod Hall, a new room built from stock tiles where NPCs drive the game's own systems from Lua (shop, inn, books, warps, synthesized sounds), plus custom sprites — a recoloured NPC, Bit (a new character type under its own code, placed by the map: own sprite sheet + animations + a 13-second dance to his own tune) and the Glitch Cube (a new monster type: own sheet + Lua behaviours). The custom sprites live in sprite banks past the game's own. Maps are built at load from your own game data; the only shipped art is the mod's own (`bit.bmp`, `cube.bmp`, drawn by `art/make_art.py`). Released: `testroom-0.4.1`. |
 | `display` | Display Settings | A Display Settings page in the game's own Options (loader api 1.14): widescreen on the game's own renderer, frame rates above 60 (interpolated, game speed unchanged), VSync, window size, scaling, HUD position. Released: `display-0.1.2` (needs the 2026-11-29 loader nightly or newer). |
 | `nav` | Navigator | The next area, an arrow, a minimap, hints and solutions on request, a world map (loader api 1.16). Released: `nav-0.1.1`. |
 | `wardrobe` | Wardrobe | Recolour Arche, Sana and Stella (loader api 1.15): per-region colours or whole-outfit presets from a Wardrobe page in the Options, with a live preview; every field sprite of hers is recoloured. Released: `wardrobe-0.3.1` (needs the 2026-11-29 loader nightly or newer). |
+| `dashboard` | Loader Dashboard | The **stock loader UI**: every built-in `mod.game.*` module with an enable/disable toggle (a crash valve), persisted, + live roster stats. Recommended default. |
+| `autoload` | Auto-Load Save | Launch straight into a save (config: `slot`). Orchestrates the loader's `mod.game.save` op. |
+| `trainer` | Trainer | God mode / heal / gold / teleport to the cursor (F7) / warp to any room / give any item, every edition — over the loader's sandbox ops (api 1.6). Panels in the loader UI; `_G.trainer` for agents. Released: `trainer-0.2.0`. |
+| `testroom` | Test Room | Experimental: proof of concept for custom content (loader api 1.11): a new door in Arche's house leads to the Mod Hall, a new room built from stock tiles where NPCs drive the game's own systems from Lua (shop, inn, books, warps, synthesized sounds), plus custom sprites — a recoloured NPC, Bit (a new character type under its own code, placed by the map: own sprite sheet + animations + a 13-second dance to his own tune) and the Glitch Cube (a new monster type: own sheet + Lua behaviours). The custom sprites live in sprite banks past the game's own. Maps are built at load from your own game data; the only shipped art is the mod's own (`bit.bmp`, `cube.bmp`, drawn by `art/make_art.py`). Released: `testroom-0.4.1`. |
+| `recettear` | Recettear: Tonkiness Branch | Experimental: a Recettear crossover (loader api 1.13): Recette and Tear run a branch of their shop behind Arche's family shop — wholesale stock, customers who haggle, merchant levels, a loan, Recettear's own items added as new items, and the Hall of Trials (Recettear's first dungeon as a new maze of brick halls and caves every visit, with its monsters, treasure and lose-your-finds rule). Sprites, portraits, item icons, tables and music are converted once from your own copy of Recettear. See Features above. Released: `recettear-0.4.1` (loader 0.1.0+; with 0.1.2+ it stays off quietly when Recettear is not installed). |
 
 ## Status
 
