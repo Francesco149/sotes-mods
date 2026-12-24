@@ -413,10 +413,75 @@
     {
       "id": "nav",
       "name": "Navigator",
-      "description": "Never get lost: the area to go to next, an arrow toward its door, a minimap of the room (doors, people, chests, save statues) and a hand-painted world map (M). More help only when you ask for it (H): what to do there, then the solution. The route comes from full verified playthroughs of the game.",
+      "description": "Never get lost: the area to go to next, an arrow toward its door, a minimap of the room, a map of the area that fills in as you explore (M) and a hand-painted world map (M again). More help only when you ask for it (H): what to do there, then the solution. Or switch the guidance off and keep just the maps. The route comes from full verified playthroughs of the game.",
       "keywords": ["navigation", "map", "world map", "minimap", "hints", "qol"],
       "target_games": ["sotes_en"],
       "versions": [
+        {
+          "version": "0.2.0",
+          "released": "2026-12-24",
+          "notes": "Area map: M (L3 on a pad) opens a map of the cave, tower or town you are in. It fills in as you explore, shows the ways you have not taken yet, and already knows where your save has been. M again opens the world map. Maps only: turn Quest Guidance off and nothing about the quest is shown. Two new pages in the game's own Options (Special Edition) switch every marker and hint, and set the minimap's corner, size and opacity. The big gates now count as doors: the arrow and the maps used to miss five of them. Opened chests stay marked as opened, and traps are no longer marked as chests. On the 2012 edition it needs mod loader 0.2.4.",
+          "min_loader": "0.1.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/nav/areamap.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/areamap.lua",
+              "sha256": "ed41dbae8339106ad9be85fc6ac011258b46eff353491e1881d67abf6caec324",
+              "size": 22228
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/areas.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/areas.lua",
+              "sha256": "a57690e219bb682f8daefd205d4f087c9de4d61f836c77fc424fdcffd5554e70",
+              "size": 5340
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/init.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/init.lua",
+              "sha256": "099a33752f5cb1ee34d863ce616d70280fc96e681e0b150c179c69e7e2ce934d",
+              "size": 28301
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/mod.toml",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/mod.toml",
+              "sha256": "289dcd32d9375230cca241ef2095ce06d9afa355b98ebed09ef8f25e2d6b17c9",
+              "size": 4617
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/rooms.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/rooms.lua",
+              "sha256": "c9685c702199184fad4f15f041fe96767e16a137f36abb9b85a3f5313e75392b",
+              "size": 12720
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/route.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/route.lua",
+              "sha256": "c104b934c25bf541b33e1dfd5551a591b4ba3623cfd0dbf5d2483c66fc4bcd4b",
+              "size": 40893
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/settings.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/settings.lua",
+              "sha256": "a5b3cfaa2cbb1b17b8edf6c9b3432bbd606cfb906632895f566b4b58b41cb429",
+              "size": 5196
+            },
+            {
+              "kind": "download",
+              "dest": "mods/nav/worldmap.lua",
+              "url": "https://github.com/Francesco149/sotes-mods/releases/download/nav-0.2.0/worldmap.lua",
+              "sha256": "efd98053dd99fb2932402b490cde49ca07b4edc924fbc5350e22f92b5daa525c",
+              "size": 27996
+            }
+          ]
+        },
         {
           "version": "0.1.1",
           "released": "2026-12-20",
@@ -495,10 +560,10 @@
     }
   ],
   "launcher": {
-    "version": "0.2.3",
+    "version": "0.2.4",
     "linux": {
-      "url": "https://github.com/Francesco149/sotes-mod-loader/releases/download/v0.2.3/FortuneSummonersModLauncher",
-      "sha256": "3ed6d7aca555f20c1642ffb071a51ebbc0142807c075b3942eb30577cd7003d0",
+      "url": "https://github.com/Francesco149/sotes-mod-loader/releases/download/v0.2.4/FortuneSummonersModLauncher",
+      "sha256": "9dcd85b027a54c00f8a0152ca3e7b817e4c5a1907b4bf5b51271b1696cdd5684",
       "size": 16892312
     }
   }
