@@ -8,12 +8,12 @@ local bit = require('bit')
 local ffi = require('ffi')
 
 -- Painting costs seconds of interpreted Lua (Steam Deck: ~6 s of the engine thread at 768 wide), so it runs in
--- slices of SLICE seconds a frame (os.clock), and the finished sheet is cached in mod.data_dir: later boots load it.
+-- slices of SLICE seconds a frame (os.clock; longer ones while the map is up), and the finished sheet is cached in mod.data_dir: later boots load it.
 -- Bump CACHE_VER whenever the painting changes.
 local SLICE, CACHE_VER = 0.003, 1
 local clock = os.clock
-local slice_t0, rush = 0, false
-local function tick() if not rush and clock() - slice_t0 > SLICE then coroutine.yield() end end
+local slice_t0, slice = 0, SLICE
+local function tick() if clock() - slice_t0 > slice then coroutine.yield() end end
 
 -- area group -> {x, y (640 x 480 canvas), kind, label (nil = the game's own area title)}
 local NODES = {
@@ -467,8 +467,9 @@ local function cache_save(b)
   if p then pcall(mod.fs.write, p, ffi.string(b.img.px, b.img.w * b.img.h * 4)) end
 end
 local painter, painter_w, tried_w
-function M.warm(vw)
+function M.warm(vw, long)                          -- long: the map is up and waiting, take more of each frame
   vw = vw or 640
+  slice = long and 0.012 or SLICE
   if base and base.pw == max(W, vw) then return true end
   if tried_w ~= vw then
     tried_w = vw
@@ -482,12 +483,21 @@ function M.warm(vw)
   if coroutine.status(painter) == 'dead' then painter = nil; if base then cache_save(base) end end
   return base ~= nil and base.pw == max(W, vw)
 end
-function M.draw(gfx, vw, nav, st, now)
-  if not M.warm(vw) then rush = true; while not M.warm(vw) do end; rush = false end   -- opened before the slices finished: the rest now
+-- opt (init.lua options()): map_objective, map_hints, undiscovered = 'names' | 'hide' (only where you have been, and a "?"
+-- where a road leads on)
+function M.draw(gfx, vw, nav, st, now, opt)
+  if not M.warm(vw, true) then                     -- opened before it was ever painted (the first minute of the first run)
+    gfx.fill(0, 0, vw, H, 226, 208, 166, 255)
+    gfx.text(floor(vw / 2), 226, 'Drawing the world map' .. ('.'):rep(1 + floor(now / 20) % 3), { size = 16, face = 'Georgia', r = 70, g = 40, b = 20, outline = false, align = 'center' })
+    return
+  end
   local ox = floor((vw - W) / 2)
   gfx.image(base.img, 0, 0)
   decor_overlay(gfx, vw, icon)
   local rooms = nav.rooms()
+  local been, edge = {}, {}
+  for k in pairs(nav.visited()) do been[floor(k / 1000)] = true end
+  local all = opt.undiscovered == 'names'
   -- roads between connected areas
   local drawn = {}
   for k, r in pairs(rooms) do
@@ -496,8 +506,9 @@ function M.draw(gfx, vw, nav, st, now)
       local h = floor(e.to / 1000)
       local a, b = NODES[g], NODES[h]
       local id = min(g, h) .. '-' .. max(g, h)
-      if a and b and g ~= h and not drawn[id] then
+      if a and b and g ~= h and not drawn[id] and (all or been[g] or been[h]) then
         drawn[id] = true
+        edge[g], edge[h] = true, true
         line(gfx, ox + a[1], a[2], ox + b[1], b[2], 120, 84, 50, 200, 7, 2)
       end
     end
@@ -506,7 +517,7 @@ function M.draw(gfx, vw, nav, st, now)
   local cur = st.room and floor(st.room / 1000)
   local shown = nav.shown_step and nav.shown_step() or st.step
   local goal = shown and shown.room and floor(shown.room / 1000)
-  if st.room and shown and shown.room then
+  if opt.map_objective and st.room and shown and shown.room then
     local p = nav.path_to(st.room, shown.room)
     if p then
       local last
@@ -528,7 +539,12 @@ function M.draw(gfx, vw, nav, st, now)
   local lay = M.layout(gfx, labels)
   for _, g in ipairs(M.order) do
     local n = NODES[g]
-    if rooms and next(rooms) and (nav.names[g] or n[4] or n[3] ~= 'road') then
+    if not all and not been[g] then
+      if edge[g] then
+        icon(gfx, 'road', ox + n[1], n[2])
+        if not (opt.map_objective and g == goal) then gfx.text(ox + n[1], n[2] - 18, '?', { size = 15, face = 'Georgia', r = 150, g = 44, b = 30, outline = false, align = 'center' }) end
+      end
+    elseif rooms and next(rooms) and (nav.names[g] or n[4] or n[3] ~= 'road') then
       icon(gfx, n[3], ox + n[1], n[2])
       local label = n[4] or nav.names[g]
       if label then
@@ -548,7 +564,7 @@ function M.draw(gfx, vw, nav, st, now)
     gfx.fill(ox + n[1], n[2] - 17, 1, 8, 60, 10, 10, 255)
   end
   -- the objective: a gold star
-  if goal and NODES[goal] and goal ~= cur then
+  if opt.map_objective and goal and NODES[goal] and goal ~= cur then
     local n = NODES[goal]
     local s = 5 + ((now % 30) < 15 and 1 or 0)
     for i = -s, s do
@@ -561,22 +577,8 @@ function M.draw(gfx, vw, nav, st, now)
   gfx.fill(ox + 222, 12, 196, 30, 70, 44, 24, 230)
   gfx.fill(ox + 224, 14, 192, 26, 236, 220, 180, 255)
   gfx.text(ox + 320, 17, 'World Map', { size = 18, face = 'Georgia', r = 70, g = 40, b = 20, outline = false, align = 'center' })
-  -- the hint + legend
-  local here = cur and (NODES[cur] and (NODES[cur][4] or nav.names[cur]) or nav.group_name(cur)) or '?'
-  local main, sub, keyh = nav.hint_lines()
-  local lines = {}
-  if main then
-    local full = main
-    if (st.level or 0) > 0 then full = 'Next: ' .. ((goal and goal ~= cur) and (nav.group_name(goal) .. ' - ') or '') .. main end
-    lines = nav.wrap(full, 570, 13)
-  end
-  local bh = 24 + 19 * #lines
-  local bx = ox > 0 and 20 or ox + 20                -- (the wide sheet: the bar spans it, the text stays over the island)
-  gfx.fill(bx, 468 - bh, vw - 2 * bx, bh, 30, 20, 10, 170)
-  gfx.text(ox + 30, 472 - bh, 'You are in: ' .. here, { size = 13, r = 255, g = 236, b = 170 })
-  for i, ln in ipairs(lines) do gfx.text(ox + 30, 472 - bh + 19 * i, ln, { size = 13, r = 255, g = 214, b = 120 }) end
-  if keyh then gfx.text(ox + 612, 472 - bh, keyh, { size = 11, align = 'right', r = 200, g = 190, b = 160, bold = false }) end
-  gfx.text(ox + 612, 22, (nav.key_name and nav.key_name('M', 'L3') or 'M') .. ': close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
+  nav.map_bar(vw, nil, opt.map_hints)
+  gfx.text(ox + 612, 22, nav.key_name(nav.map_key(), 'L3') .. ': close', { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
 end
 M.nodes = NODES
 return M

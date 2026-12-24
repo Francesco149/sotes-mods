@@ -56,11 +56,18 @@ and your own save's story flags pick the current one.
 
 - **Next area**: one line under the minimap names the place to go to, nothing more.
 - **Arrow** toward the objective, or toward the door that leads there.
-- **Minimap** of the room: its walls, doors, people, chests and save statues, read live from the room's own map.
+- **Minimap** of the room: its walls, doors, people, unopened chests and save statues, read from the room's own map.
+- **Area map**: `M` (L3 on a pad). A map of the cave, tower or town you are in that fills in as you explore: every room you have
+  entered with its terrain, the ways between them, the ways not taken yet (`?`), where they leave the area, and you. What is
+  explored comes from the game's own save, so it follows the save you load and already knows what you did before the mod.
 - **Hints on request**: `H` (View on a pad) says what to do there and the way through; again, the solution.
-- **World map**: `M` (L3 on a pad). A parchment map painted by the mod and laid out from the game's own doors, with where you
+- **World map**: `M` again. A parchment map painted by the mod and laid out from the game's own doors, with where you
   are, the objective and the route between them. The game itself has no world map.
-- Hides while a menu is open. Minimap, arrow, hint line, sizes and keys are all settings.
+- **Maps only, no spoilers**: *Quest Guidance* off removes everything about the quest and leaves places you have not been to
+  unnamed. Or pick piece by piece: arrow, hint line, the objective on the minimap and on the maps, hints on the maps, unseen
+  areas; markers for doors, chests, people and save points; the minimap's corner, size and opacity; what the map key opens. Two
+  pages in the game's own Options (Special Edition), and the launcher's settings.
+- Hides while a menu is open.
 
 ### Trainer (`trainer`), Loader Dashboard (`dashboard`), Auto-Load Save (`autoload`)
 
@@ -181,7 +188,7 @@ Known limitations:
 | id | name | what |
 |---|---|---|
 | `display` | Display Settings | A Display Settings page in the game's own Options (loader api 1.14): widescreen on the game's own renderer, frame rates above 60 (interpolated, game speed unchanged), VSync, window size, scaling, HUD position. Released: `display-0.1.2` (needs the 2026-11-29 loader nightly or newer). |
-| `nav` | Navigator | The next area, an arrow, a minimap, hints and solutions on request, a world map (loader api 1.16). Released: `nav-0.1.1`. |
+| `nav` | Navigator | The next area, an arrow, a minimap, hints and solutions on request, an area map that fills in as you explore, a world map (loader api 1.16). Released: `nav-0.1.1`; 0.2.0 (area map, maps-only mode, settings pages) is not released yet. The room layout and the tile table are generated: `tools/nav/`. |
 | `wardrobe` | Wardrobe | Recolour Arche, Sana and Stella (loader api 1.15): per-region colours or whole-outfit presets from a Wardrobe page in the Options, with a live preview; every field sprite of hers is recoloured. Released: `wardrobe-0.3.1` (needs the 2026-11-29 loader nightly or newer). |
 | `dashboard` | Loader Dashboard | The **stock loader UI**: every built-in `mod.game.*` module with an enable/disable toggle (a crash valve), persisted, + live roster stats. Recommended default. |
 | `autoload` | Auto-Load Save | Launch straight into a save (config: `slot`). Orchestrates the loader's `mod.game.save` op. |

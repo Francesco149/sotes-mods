@@ -1,10 +1,10 @@
--- nav — the Navigator: minimap, objective arrow + hint, world map.   (loader api 1.16: mod.gfx.fill / image / text)
+-- nav — the Navigator: minimap, objective arrow + hint, area map, world map.   (loader api 1.16: mod.gfx.fill / image / text)
 --
 -- Where to go next comes from route.lua (generated from the full verified playthroughs: tools/nav/ in this repo):
 -- an ordered list of steps, each with the story state that starts it and the place that ends it.  The player's own
 -- story flags pick the step; the room graph (the game's own area table: map.rooms() exits) picks the door.
--- Room geometry (walls, doors, people, chests, statues) is read live from the room's own map data (maps.read):
--- nothing of the game ships with this mod.
+-- Room geometry (walls, doors, chests, statues) comes from the rooms' own map data (rooms.lua): nothing of the game ships
+-- with this mod.  The maps: areamap.lua (the area you are in, as far as you explored it), worldmap.lua.
 local game, gfx, cfg = mod.game, mod.gfx, mod.config
 local ffi = require('ffi')
 pcall(ffi.cdef, [[ short __stdcall GetAsyncKeyState(int vKey); ]])
@@ -22,6 +22,8 @@ local function load_part(name)
 end
 local ROUTE = load_part('route') or { steps = {}, edges = {} }
 local WORLD = load_part('worldmap')
+local AREA = load_part('areamap')
+local R = load_part('rooms')
 
 -- ── area names: retail's own title table (64-byte {id, name}) found by its first record ────────────────────
 local names = {}
@@ -39,24 +41,42 @@ do
     end
   end
 end
-local nav = { names = names }
+local nav = { names = names, R = R, cfg = cfg }
 _G.nav = nav                                   -- for agents (dev-server lua)
+
+-- ── the settings as they apply ── (guidance off = a map-only Navigator, whatever the switches under it say)
+local function on(k) return cfg.get(k) ~= false end
+local function options()
+  local guide = on('guidance')
+  local und = cfg.get('undiscovered')
+  return {
+    guidance = guide,
+    arrow = guide and on('arrow'), hint = guide and on('hint'), minimap_objective = guide and on('minimap_objective'),
+    map_objective = guide and on('map_objective'), map_hints = guide and on('map_hints'),
+    undiscovered = (und == 'show' or (und ~= 'hide' and guide)) and 'names' or 'hide',
+    minimap = on('minimap'), chests = on('show_chests'), people = on('show_people'), saves = on('show_saves'), doors = on('show_doors'),
+    area_map = on('area_map') and AREA ~= nil, world_map = on('world_map') and WORLD ~= nil,
+  }
+end
+nav.options = options
+nav.map_key = function() local k = cfg.get('map_key') or 77 return k >= 48 and k <= 90 and string.char(k) or 'Map key' end
+local function hint_key() local k = cfg.get('hint_key') or 72 return k >= 48 and k <= 90 and string.char(k) or 'Hint key' end
 
 -- ── the room graph: the area table's exits ────────────────────────────────────────────────────────────────
 local rooms, groups = {}, {}                   -- key -> {key, map, data, exits}; group -> {keys}
 local function load_rooms()
-  local ok, list = pcall(game.map.rooms)
-  if not ok or not list then return false end
-  rooms = {}
-  for _, r in ipairs(list) do rooms[r.key] = r end
-  groups = {}
-  for k, r in pairs(rooms) do
+  local list = R and R.graph()
+  if not list then return false end
+  rooms, groups = list, {}
+  for k in pairs(rooms) do
     local g = floor(k / 1000)
     groups[g] = groups[g] or {}
     table.insert(groups[g], k)
   end
+  for _, g in pairs(groups) do table.sort(g) end
   return true
 end
+nav.group = function(g) return groups[g] or {} end
 local observed = {}                            -- "a>b" = a door the playthroughs walked through
 for _, e in ipairs(ROUTE.edges or {}) do observed[e[1] .. '>' .. e[2]] = true end
 
@@ -106,66 +126,9 @@ local function path_to(from, to)
 end
 nav.path_to = path_to
 
--- ── the current room's geometry (its map data, parsed once per room) ──────────────────────────────────────
+-- ── the current room's geometry (its map data, parsed once per room: rooms.lua) ──
 local CELL = 32
-local geo_cache = {}
-local function classify(code)
-  if code == 70101 or code == 70102 or code == 70103 then return 'door' end
-  if code == 70100 then return 'statue' end
-  if code == 70220 then return 'chest' end
-  if code >= 50001 and code <= 59999 then return 'person' end
-end
--- the live collision grid (world +0x1048, same on SE): region B 16 B/cell {u16 class, -, u32 slope} at +0x140030,
--- index col*0x80 + row, dims at +0x2c1030 (OpenSummoners src/map_grid.h).  Read once the room's grid has its size.
-local function read_collision(g)
-  local wp = mod.sym.va('g_world')
-  local w = wp and mod.mem.read_u32(wp)
-  local grid = w and w ~= 0 and mod.mem.read_u32(w + 0x1048)
-  if not grid or grid == 0 then return nil end
-  local cols, rows = mod.mem.read_i32(grid + 0x2c1030), mod.mem.read_i32(grid + 0x2c1034)
-  if cols ~= g.cols or rows ~= g.rows then return nil end
-  local B = mod.mem.read_bytes(grid + 0x140030, cols * 0x80 * 0x10)
-  if not B then return nil end
-  local solid = {}
-  for c = 0, cols - 1 do
-    for r = 0, rows - 1 do
-      local o = (c * 0x80 + r) * 0x10
-      local cls = B:byte(o + 1) + B:byte(o + 2) * 256
-      if cls ~= 0 then
-        local slope = B:byte(o + 9) + B:byte(o + 10) + B:byte(o + 11) + B:byte(o + 12)
-        solid[r * cols + c] = slope ~= 0 and 3 or (cls == 10 and 1 or 2)
-      end
-    end
-  end
-  return solid
-end
-
-local function room_geo(key)
-  if geo_cache[key] ~= nil then return geo_cache[key] or nil end
-  local r = rooms[key]
-  local m = r and r.data and r.data > 0 and game.maps.read(r.data)
-  if not m then geo_cache[key] = false; return nil end
-  local g = { cols = m.cols, rows = m.rows, solid = nil, doors = {}, marks = {} }
-  local exits = {}
-  for _, e in ipairs(r.exits or {}) do exits[e.gate] = e.to end
-  for _, o in ipairs(m.objs) do
-    local code, x, y = o.rec[5], o.rec[2], o.rec[3]
-    local kind = classify(code)
-    if kind == 'door' then
-      local zone = o.A[1] or 0
-      local cx, cy
-      if code == 70101 then cx, cy = x + 16, y - 48 else cx, cy = x + 32, y + 16 end
-      table.insert(g.doors, { zone = zone, x = cx * 100, y = cy * 100, to = exits[zone], walk = code == 70101 })
-    elseif kind == 'person' then
-      local h = o.A[2] or 0
-      if h ~= 0 then table.insert(g.marks, { kind = kind, x = (x + 48) * 100, y = (y + 80) * 100, handle = h, code = code }) end
-    elseif kind then
-      table.insert(g.marks, { kind = kind, x = (x + 16) * 100, y = (y + 16) * 100, code = code })
-    end
-  end
-  geo_cache[key] = g
-  return g
-end
+local function room_geo(key) return R and rooms[key] and R.geo(rooms[key]) end
 nav.room_geo = room_geo
 
 -- ── the objective: the route step the player's story state is at ──────────────────────────────────────────
@@ -206,18 +169,34 @@ nav.override = nil                             -- {room=, x=, y=, text=}: agents
 
 -- ── per-frame state ──────────────────────────────────────────────────────────────────────────────────────
 local st = { room = nil, tick = 0 }
-local function leader()
+local function live_actors()                   -- the leader, and the people here (who can be talked to: they have a handle)
   local ok, list = pcall(game.actors.list)
-  if not ok or not list then return nil end
-  for _, a in ipairs(list) do if a.leader then return a end end
+  local lead, people = nil, {}
+  for _, a in ipairs(ok and list or {}) do
+    if a.leader then lead = a elseif not a.party and (a.handle or 0) ~= 0 then people[#people + 1] = a end
+  end
+  return lead, people
+end
+
+-- the rooms entered / the chests opened (the game's own save state): read again on a room change and now and then
+local seen, nseen, seen_at, chests, chests_at = {}, 0, nil, {}, nil
+nav.visited = function() return seen, nseen end
+nav.opened = function() return chests end
+nav.opened_count = function() local n = 0 for _ in pairs(chests) do n = n + 1 end return n end
+local function read_progress(now, room_changed)
+  if room_changed or not seen_at or now - seen_at > 120 then seen_at = now; seen, nseen = R.visited() end
+  if room_changed or not chests_at or now - chests_at > 30 then chests_at = now; chests = R.opened() end
 end
 
 local function refresh(now)
   local mp = game.map.get()
   if not mp then st.room = nil return end
   if not next(rooms) then load_rooms() end
-  if st.room ~= mp.area then st.room = mp.area; st.path = nil; st.step_at = nil end
-  st.lead = leader()
+  if not R then st.room = nil return end
+  local entered = st.room ~= mp.area
+  if entered then st.room = mp.area; st.path = nil; st.step_at = nil end
+  read_progress(now, entered)
+  st.lead, st.people = live_actors()
   st.cam = game.camera.get()
   if not st.step_at or now - st.step_at > 30 then
     st.step_at = now
@@ -316,9 +295,9 @@ local function minimap_image(key, g, sc)
   local cols = g.cols
   for cy = 0, g.rows - 1 do
     for cx = 0, cols - 1 do
-      local s = g.solid[cy * cols + cx]
-      if s then
-        local above = cy > 0 and g.solid[(cy - 1) * cols + cx]
+      local s = g.kind[cy * cols + cx]
+      if s ~= 0 then
+        local above = cy > 0 and g.kind[(cy - 1) * cols + cx] ~= 0
         local r, gg, b = 96, 70, 46
         if s == 2 then r, gg, b = 150, 120, 80 end
         for yy = 0, sc - 1 do
@@ -336,23 +315,30 @@ local function minimap_image(key, g, sc)
   return img
 end
 
-local function frame_box(x, y, w, h)
-  gfx.fill(x - 3, y - 3, w + 6, h + 6, 58, 36, 18, 210)        -- dark wood rim
-  gfx.fill(x - 1, y - 1, w + 2, h + 2, 196, 160, 104, 230)     -- light inner line
-  gfx.fill(x, y, w, h, 238, 222, 186, 175)                     -- parchment
+local function frame_box(x, y, w, h, op)
+  gfx.fill(x - 3, y - 3, w + 6, h + 6, 58, 36, 18, floor(210 * op))        -- dark wood rim
+  gfx.fill(x - 1, y - 1, w + 2, h + 2, 196, 160, 104, floor(230 * op))     -- light inner line
+  gfx.fill(x, y, w, h, 238, 222, 186, floor(175 * op))                     -- parchment
 end
 
 local MARK = { door = { 250, 250, 240 }, person = { 70, 120, 220 }, chest = { 230, 180, 40 }, statue = { 80, 210, 220 } }
+nav.MARK = MARK
 
-local function draw_minimap(vw, now)
+-- where the minimap sits: {right side, bottom, the distance from that edge: past what the game draws in that corner (the
+-- party's bars, the F1-F6 icons, the money)}; the hint line goes with it (above it at the bottom)
+local CORNERS = { ['top-right'] = { 1, 0, 10 }, ['top-left'] = { 0, 0, 104 }, ['bottom-right'] = { 1, 1, 46 }, ['bottom-left'] = { 0, 1, 72 } }
+local function corner() return CORNERS[cfg.get('minimap_pos') or ''] or CORNERS['top-right'] end
+
+local function draw_minimap(vw, now, opt)
   local g = room_geo(st.room)
   if not g then return nil end
-  if not g.solid then g.solid = read_collision(g); if not g.solid then return nil end end
   local BW, BH = cfg.get('minimap_w') or 176, cfg.get('minimap_h') or 84
+  local op = max(0.1, min(1, (cfg.get('minimap_opacity') or 100) / 100))
   local sc = max(2, min(4, floor(min(BW / g.cols, BH / g.rows))))
   local img = minimap_image(st.room, g, sc)
   local w, h = min(BW, img.w), min(BH, img.h)
-  local bx, by = vw - w - 10, 10
+  local at = corner()
+  local bx, by = at[1] == 1 and vw - w - 10 or 10, at[2] == 1 and 480 - h - at[3] or at[3]
   -- scroll the window so the leader stays in it
   local ox, oy = 0, 0
   if st.lead then
@@ -360,23 +346,31 @@ local function draw_minimap(vw, now)
     ox = max(0, min(img.w - w, floor(lx - w / 2)))
     oy = max(0, min(img.h - h, floor(ly - h / 2)))
   end
-  frame_box(bx, by, w, h)
-  gfx.image(img, bx, by, { sx = ox, sy = oy, w = w, h = h })
+  frame_box(bx, by, w, h, op)
+  gfx.image(img, bx, by, { sx = ox, sy = oy, w = w, h = h, alpha = floor(255 * op) })
   local function plot(wx, wy, r, gg, b, s)
     local px, py = floor(wx / 100 / CELL * sc) - ox, floor(wy / 100 / CELL * sc) - oy
     if px < 0 or py < 0 or px >= w or py >= h then return end
-    gfx.fill(bx + px - floor(s / 2) - 1, by + py - floor(s / 2) - 1, s + 2, s + 2, 30, 20, 10, 220)
-    gfx.fill(bx + px - floor(s / 2), by + py - floor(s / 2), s, s, r, gg, b, 255)
+    gfx.fill(bx + px - floor(s / 2) - 1, by + py - floor(s / 2) - 1, s + 2, s + 2, 30, 20, 10, floor(220 * op))
+    gfx.fill(bx + px - floor(s / 2), by + py - floor(s / 2), s, s, r, gg, b, floor(255 * op))
   end
-  for _, m in ipairs(g.marks) do local c = MARK[m.kind]; plot(m.x, m.y, c[1], c[2], c[3], 3) end
-  for _, d in ipairs(g.doors) do
-    if d ~= st.door then plot(d.x, d.y, 250, 250, 240, 4) end
+  for _, m in ipairs(g.marks) do
+    if (m.kind == 'chest' and opt.chests and not chests[m.handle]) or (m.kind == 'statue' and opt.saves) then
+      local c = MARK[m.kind]; plot(m.x, m.y, c[1], c[2], c[3], 3)
+    end
   end
-  local pulse = (now % 40) < 20
-  if st.door then plot(st.door.x, st.door.y, 255, pulse and 200 or 120, 40, 6)
-  elseif st.target then plot(st.target.x, st.target.y, 255, pulse and 80 or 40, 40, 6) end
+  if opt.people then
+    local c = MARK.person
+    for _, a in ipairs(st.people or {}) do plot(a.x + a.w / 2, a.y + a.h / 2, c[1], c[2], c[3], 3) end
+  end
+  if opt.doors then for _, d in ipairs(g.doors) do if d ~= st.door or not opt.minimap_objective then plot(d.x, d.y, 250, 250, 240, 4) end end end
+  if opt.minimap_objective then
+    local pulse = (now % 40) < 20
+    if st.door then plot(st.door.x, st.door.y, 255, pulse and 200 or 120, 40, 6)
+    elseif st.target then plot(st.target.x, st.target.y, 255, pulse and 80 or 40, 40, 6) end
+  end
   if st.lead then plot(st.lead.x + st.lead.w / 2, st.lead.y + st.lead.h / 2, 255, 255, 255, 4) end
-  return bx, by + h + 6, w
+  return { x = bx, y = by, w = w, h = h }
 end
 
 local function draw_arrow(vw, now)
@@ -424,7 +418,7 @@ local function hint_lines()
   local main, sub, keyh
   if lv == 0 then
     main = st.in_area and ('Next: here in ' .. area) or ('Next: ' .. area)
-    keyh = key_name('H', 'View') .. ': hint'
+    keyh = key_name(hint_key(), 'View') .. ': hint'
   else
     main = (lv >= 2 and s.detail) or s.text
     if not main or main == '' then main = st.in_area and ('Keep going through ' .. area) or ('Go to ' .. area) end
@@ -437,7 +431,7 @@ local function hint_lines()
     elseif st.next_room then
       sub = 'Through the door'
     end
-    if lv == 1 and s.detail then keyh = key_name('H', 'View') .. ': solution' elseif lv >= 1 then keyh = key_name('H', 'View') .. ': hide hints' end
+    if lv == 1 and s.detail then keyh = key_name(hint_key(), 'View') .. ': solution' elseif lv >= 1 then keyh = key_name(hint_key(), 'View') .. ': hide hints' end
   end
   return main, sub, keyh
 end
@@ -458,27 +452,56 @@ local function wrap(txt, w, size)
 end
 nav.wrap = wrap
 
-local function draw_hint(x, y, w, vw)
+-- the hint: under the minimap, above it when that sits at the bottom; at the same side of the view
+local function draw_hint(box, vw)
   local main, sub, keyh = hint_lines()
   if not main then return end
-  local right = (x and w) and (x + w) or (vw - 10)
-  local maxw = min(340, right - 16)
-  local function box(lines, size, yy, r, g, b, bold, alpha)
-    for _, ln in ipairs(lines) do
-      local tw = gfx.text(0, 0, ln, { size = size, bold = bold, measure = true }) or 0
-      gfx.fill(right - tw - 8, yy, tw + 8, size + 5, 30, 20, 10, alpha)
-      gfx.text(right - tw - 4, yy + 2, ln, { size = size, bold = bold, r = r, g = g, b = b })
-      yy = yy + size + 5
-    end
-    return yy
+  local at = corner()
+  local edge = at[1] == 1 and (box and box.x + box.w or vw - 10) or (box and box.x or 10)
+  local rows = {}
+  local function add(lines, size, gap, r, g, b, bold, alpha)
+    for i, ln in ipairs(lines) do rows[#rows + 1] = { ln, size, i == 1 and gap or 0, r, g, b, bold, alpha } end
   end
-  y = box(wrap(main, maxw, 13), 13, y, 255, 236, 170, true, 150)
-  if sub then y = box({ sub }, 12, y + 1, 230, 220, 200, false, 120) end
-  if keyh then box({ keyh }, 11, y + 1, 200, 190, 160, false, 100) end
+  add(wrap(main, 324, 13), 13, 0, 255, 236, 170, true, 150)
+  if sub then add({ sub }, 12, 1, 230, 220, 200, false, 120) end
+  if keyh then add({ keyh }, 11, 1, 200, 190, 160, false, 100) end
+  local total = 0
+  for _, l in ipairs(rows) do total = total + l[3] + l[2] + 5 end
+  local y = at[2] == 1 and (box and box.y - 6 or 480 - at[3]) - total or (box and box.y + box.h + 6 or at[3])
+  for _, l in ipairs(rows) do
+    local tw = gfx.text(0, 0, l[1], { size = l[2], bold = l[7], measure = true }) or 0
+    local x = at[1] == 1 and edge - tw - 8 or edge
+    y = y + l[3]
+    gfx.fill(x, y, tw + 8, l[2] + 5, 30, 20, 10, l[8])
+    gfx.text(x + 4, y + 2, l[1], { size = l[2], bold = l[7], r = l[4], g = l[5], b = l[6] })
+    y = y + l[2] + 5
+  end
 end
 
--- ── the world map toggle ─────────────────────────────────────────────────────────────────────────────────
-local map_open = false
+-- the bar under both maps: where you are, a note at the right, the hint lines when they are wanted
+nav.map_bar = function(vw, note, with_hints)
+  local ox = floor((vw - 640) / 2)
+  local lines, keyh = {}, nil
+  if with_hints then
+    local main, _, k = hint_lines()
+    if main then
+      local s = nav.shown_step()
+      local goal, cur = s and s.room and floor(s.room / 1000), floor(st.room / 1000)
+      if (st.level or 0) > 0 then main = 'Next: ' .. ((goal and goal ~= cur) and (group_name(goal) .. ' - ') or '') .. main end
+      lines, keyh = wrap(main, 570, 13), k
+    end
+  end
+  local bh = 24 + 19 * #lines
+  local bx = 20                                    -- (the wide sheet: the bar spans it, the text stays over the middle)
+  gfx.fill(bx, 468 - bh, vw - 2 * bx, bh, 30, 20, 10, 170)
+  gfx.text(ox + 30, 472 - bh, 'You are in: ' .. group_name(floor(st.room / 1000)), { size = 13, r = 255, g = 236, b = 170 })
+  for i, ln in ipairs(lines) do gfx.text(ox + 30, 472 - bh + 19 * i, ln, { size = 13, r = 255, g = 214, b = 120 }) end
+  note = (note or '') .. ((note or '') ~= '' and keyh and '      ' or '') .. (keyh or '')
+  if note ~= '' then gfx.text(ox + 612, 472 - bh, note, { size = 11, align = 'right', r = 200, g = 190, b = 160, bold = false }) end
+end
+
+-- ── the map key: closed -> the area -> the world -> closed (the ones switched on) ─────────────────────────────────────────────────────────────────────────────────
+local map_open = nil                           -- nil | 'area' | 'world'
 local keys_was = {}
 local function key_edge(k)
   local down = bit.band(user32.GetAsyncKeyState(k), 0x8000) ~= 0
@@ -494,7 +517,12 @@ local function more_hints()                    -- H: area -> goal -> solution (i
   st.step_at = nil                             -- recompute the guidance now
 end
 nav.more_hints = more_hints
-nav.toggle_map = function(on) if on == nil then map_open = not map_open else map_open = on end return map_open end
+local function next_map(cur, opt)
+  if cur == nil and opt.area_map then return 'area' end
+  if cur ~= 'world' and opt.world_map then return 'world' end
+  return nil
+end
+nav.toggle_map = function(to) if to == nil then map_open = next_map(map_open, options()) else map_open = to or nil end return map_open end
 
 -- ── the frame ────────────────────────────────────────────────────────────────────────────────────────────
 local frame_n = 0
@@ -511,21 +539,31 @@ mod.on_frame(function()
   frame_n = frame_n + 1
   local ok, err = pcall(function()
     local pe, roam = pad_edges(), roaming()
-    if key_edge(cfg.get('map_key') or 77) or bit.band(pe, PAD_MAP) ~= 0 then map_open = not map_open end
-    if (key_edge(cfg.get('hint_key') or 72) or bit.band(pe, PAD_HINT) ~= 0) and st.room and roam and not game.map.event() then more_hints() end
-    if WORLD and WORLD.warm and frame_n > 120 and not map_open then WORLD.warm(view_w()) end   -- paint the world map ahead (at the view's width)
+    local opt = options()
+    if key_edge(cfg.get('map_key') or 77) or bit.band(pe, PAD_MAP) ~= 0 then map_open = next_map(map_open, opt) end
+    local hints_up = opt.hint or opt.arrow or (map_open and (opt.map_hints or opt.map_objective))
+    if (key_edge(cfg.get('hint_key') or 72) or bit.band(pe, PAD_HINT) ~= 0) and hints_up and st.room and roam and not game.map.event() then more_hints() end
     if frame_n % 2 == 0 or not st.room then refresh(frame_n) end
     if not st.room then return end
     local vw = view_w()
-    if map_open and WORLD then
-      WORLD.draw(gfx, vw, nav, st, frame_n)
+    if not map_open and frame_n > 120 then       -- paint the maps ahead, a slice a frame: this area's, then the world's
+      if not opt.area_map or AREA.warm(vw, nav, st, 2) then
+        if opt.world_map and WORLD.warm then WORLD.warm(vw) end
+      end
+    end
+    if map_open == 'area' and AREA then
+      opt.next = opt.world_map and 'world map' or 'close'
+      AREA.draw(gfx, vw, nav, st, frame_n, opt)
+      return
+    elseif map_open == 'world' and WORLD then
+      WORLD.draw(gfx, vw, nav, st, frame_n, opt)
       return
     end
     if not roam or game.map.event() then return end
-    local hx, hy, hw
-    if cfg.get('minimap') ~= false then hx, hy, hw = draw_minimap(vw, frame_n) end
-    if cfg.get('arrow') ~= false then draw_arrow(vw, frame_n) end
-    if cfg.get('hint') ~= false then draw_hint(hx, hy or 10, hw, vw) end
+    local box
+    if opt.minimap then box = draw_minimap(vw, frame_n, opt) end
+    if opt.arrow then draw_arrow(vw, frame_n) end
+    if opt.hint then draw_hint(box, vw) end
   end)
   if not ok then
     nav.errors = (nav.errors or 0) + 1
@@ -537,4 +575,7 @@ end)
 nav.state = st
 nav.route = ROUTE
 nav.rooms = function() return rooms end
+nav.area, nav.world = AREA, WORLD
+nav.map_state = function() return map_open or 'closed' end
+load_part('settings')                          -- the pages in the game's own Options (Special Edition)
 mod.log(('nav: %d route steps, %d area names'):format(#ROUTE.steps, (function() local n = 0 for _ in pairs(names) do n = n + 1 end return n end)()))
