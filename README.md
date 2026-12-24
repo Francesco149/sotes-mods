@@ -188,7 +188,7 @@ Known limitations:
 | id | name | what |
 |---|---|---|
 | `display` | Display Settings | A Display Settings page in the game's own Options (loader api 1.14): widescreen on the game's own renderer, frame rates above 60 (interpolated, game speed unchanged), VSync, window size, scaling, HUD position. Released: `display-0.1.2` (needs the 2026-11-29 loader nightly or newer). |
-| `nav` | Navigator | The next area, an arrow, a minimap, hints and solutions on request, an area map that fills in as you explore, a world map (loader api 1.16). Released: `nav-0.1.1`; 0.2.0 (area map, maps-only mode, settings pages) is not released yet. The room layout and the tile table are generated: `tools/nav/`. |
+| `nav` | Navigator | The next area, an arrow, a minimap, hints and solutions on request, an area map that fills in as you explore, a world map (loader api 1.16). Released: `nav-0.2.0`. The room layout and the tile table are generated: `tools/nav/`. |
 | `wardrobe` | Wardrobe | Recolour Arche, Sana and Stella (loader api 1.15): per-region colours or whole-outfit presets from a Wardrobe page in the Options, with a live preview; every field sprite of hers is recoloured. Released: `wardrobe-0.3.1` (needs the 2026-11-29 loader nightly or newer). |
 | `dashboard` | Loader Dashboard | The **stock loader UI**: every built-in `mod.game.*` module with an enable/disable toggle (a crash valve), persisted, + live roster stats. Recommended default. |
 | `autoload` | Auto-Load Save | Launch straight into a save (config: `slot`). Orchestrates the loader's `mod.game.save` op. |
@@ -199,7 +199,7 @@ Known limitations:
 ## Status
 
 **WIP.** `autoload`, `dashboard`, `trainer`, `recettear`, `testroom`, `display`, `wardrobe` and `nav` have loader-based releases
-(`autoload-1.0.0`, `dashboard-1.0.1`, `trainer-0.2.0`, `recettear-0.4.1`, `testroom-0.4.1`, `display-0.1.2`, `wardrobe-0.3.1`, `nav-0.1.1`).
+(`autoload-1.0.0`, `dashboard-1.0.1`, `trainer-0.2.0`, `recettear-0.4.1`, `testroom-0.4.1`, `display-0.1.2`, `wardrobe-0.3.1`, `nav-0.2.0`).
 
 ## Releases
 
