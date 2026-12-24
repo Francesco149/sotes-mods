@@ -138,7 +138,7 @@ local function build(vw, nav, g, seen)
   local ox = floor(vw / 2 - (x0 + x1) / 2 * sc)
   local oy = floor(TOP + uh / 2 - (y0 + y1) / 2 * sc)
   local img = mod.image.new(vw, H)
-  local S = { g = g, vw = vw, sc = sc, img = img, rooms = {}, doors = {}, links = {}, n = #list, open = 0, P = P, ox = ox, oy = oy }
+  local S = { g = g, vw = vw, sc = sc, img = img, rooms = {}, doors = {}, links = {}, n = #list, P = P, ox = ox, oy = oy }
   local px = img.px
   ffi.copy(px, paper.img.px, vw * H * 4)
   M.sheet = S                                       -- (up while it is being painted)
@@ -217,7 +217,7 @@ local function build(vw, nav, g, seen)
       tick()
       local to = d.to and rooms[d.to]
       local x, y = S.at(geo.key, d.x, d.y)
-      local D = { x = x, y = y, key = geo.key, zone = d.zone, to = d.to, side = d.side }
+      local D = { x = x, y = y, key = geo.key, zone = d.zone, to = d.to, side = d.side, gate = d.gate }
       if to and to.loadable ~= false and d.to ~= geo.key then
         local there = seen[d.to]
         local h = floor(d.to / 1000)
@@ -235,7 +235,6 @@ local function build(vw, nav, g, seen)
             trail(x, y, bx, by, L.bow)
           end
         end
-        if D.new then S.open = S.open + 1 end
         S.doors[#S.doors + 1] = D
       end
     end
@@ -311,11 +310,10 @@ M.star = star
 
 -- the names at the ways out of the area: beside the door, off the rooms' doors and each other
 local function labels(gfx, S, nav, style)
-  if S.labels and S.labels.style == style then return S.labels end
   local out = { style = style }
   local by = {}
   for _, d in ipairs(S.doors) do
-    if d.out then
+    if d.out and not d.shut then
       local text = (d.known or style == 'names') and nav.group_name(d.out)
       local id = d.out .. ':' .. floor(d.x / 60) .. ':' .. floor(d.y / 40)
       if text and not by[id] then
@@ -336,7 +334,6 @@ local function labels(gfx, S, nav, style)
       end
     end
   end
-  S.labels = out
   return out
 end
 
@@ -394,14 +391,19 @@ local function face(gfx, S, nav, st, opt, id)
       end
     end
   end
+  local opened = nav.opened()                       -- (a gate still shut isn't a way yet: no mark, no "?")
+  F.open = 0
+  for _, d in ipairs(S.doors) do
+    d.shut = d.gate and opened[d.gate]
+    if d.new and not d.shut then F.open = F.open + 1 end
+  end
   if opt.doors then
     for _, d in ipairs(S.doors) do
-      if d.new then door_mark(C, d.x, d.y, 214, 84, 44) elseif d.out then door_mark(C, d.x, d.y, 250, 240, 200)
+      if d.shut then elseif d.new then door_mark(C, d.x, d.y, 214, 84, 44) elseif d.out then door_mark(C, d.x, d.y, 250, 240, 200)
       else C.fill(d.x - 2, d.y - 2, 5, 5, 60, 34, 16, 255); C.fill(d.x - 1, d.y - 1, 3, 3, 250, 244, 224, 255) end
     end
   end
   -- chests (not the opened ones) and save statues of the rooms explored
-  local opened = nav.opened()
   for k in pairs(S.rooms) do
     for _, m in ipairs(nav.R.geo(rooms[k]).marks) do
       if (m.kind == 'chest' and opt.chests and not opened[m.handle]) or (m.kind == 'statue' and opt.saves) then
@@ -442,7 +444,7 @@ function M.draw(gfx, vw, nav, st, now, opt)
     if here then gfx.image(glow_of(S, here), glow.x, glow.y, { alpha = floor(70 + 110 * pulse) }) end
     if opt.doors then
       for _, d in ipairs(S.doors) do
-        if d.new then gfx.text(d.x + 5, d.y - 12, '?', { size = 14, face = 'Georgia', r = 255, g = 236, b = 190 }) end
+        if d.new and not d.shut then gfx.text(d.x + 5, d.y - 12, '?', { size = 14, face = 'Georgia', r = 255, g = 236, b = 190 }) end
       end
       for _, l in ipairs(F.labels) do
         gfx.text(l.x, l.y + 1, l.text, { size = 12, face = 'Georgia', r = 64, g = 38, b = 20, outline = false, align = 'center' })
@@ -466,7 +468,8 @@ function M.draw(gfx, vw, nav, st, now, opt)
   gfx.text(cx, 17, name, { size = 18, face = 'Georgia', r = 70, g = 40, b = 20, outline = false, align = 'center' })
   gfx.text(vw - 28, 22, nav.key_name(nav.map_key(), 'L3') .. ': ' .. (opt.next or 'close'),
     { size = 11, align = 'right', r = 90, g = 60, b = 30, outline = false, bold = false })
-  nav.map_bar(vw, S and (S.n .. (S.n == 1 and ' room' or ' rooms') .. ' explored' .. (S.open > 0 and ('   ? ' .. S.open .. (S.open == 1 and ' way' or ' ways') .. ' not taken yet') or '')) or '', opt.map_hints)
+  local open = S and ready and S.face and S.face.open or 0
+  nav.map_bar(vw, S and (S.n .. (S.n == 1 and ' room' or ' rooms') .. ' explored' .. (open > 0 and ('   ? ' .. open .. (open == 1 and ' way' or ' ways') .. ' not taken yet') or '')) or '', opt.map_hints)
 end
 
 return M

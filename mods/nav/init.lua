@@ -102,27 +102,39 @@ local function group_name(g)
 end
 nav.group_name = group_name
 
--- Dijkstra over rooms: a walked door costs 1, a door the playthroughs never used 4 (often locked by the story)
+-- the cheapest way over the rooms: a walked door costs 1, a door the playthroughs never used 4 (often locked by the story).
+-- Rooms wait in one list per cost (linear in rooms + doors), and the answers are kept: the guidance asks twice a second,
+-- the world map every frame, and the graph never changes.
+local paths, npaths = {}, 0                    -- "from>to" -> path | false
 local function path_to(from, to)
   if from == to then return { from } end
-  local dist, prev, done = { [from] = 0 }, {}, {}
-  while true do
-    local u, du
-    for k, d in pairs(dist) do if not done[k] and (not du or d < du) then u, du = k, d end end
-    if not u then return nil end
-    if u == to then break end
-    done[u] = true
-    local r = rooms[u]
-    for _, e in ipairs(r and r.exits or {}) do
-      local w = observed[u .. '>' .. e.to] and 1 or 4
-      if rooms[e.to] and rooms[e.to].loadable ~= false and (not dist[e.to] or du + w < dist[e.to]) then
-        dist[e.to], prev[e.to] = du + w, u
+  local id = from .. '>' .. to
+  if paths[id] ~= nil then return paths[id] or nil end
+  local dist, prev, at, last, found = { [from] = 0 }, {}, { [0] = { from } }, 0, false
+  local c = 0
+  while c <= last and not found do
+    local l, i = at[c], 1
+    while l and l[i] do
+      local u = l[i]; i = i + 1
+      if u == to then found = true break end
+      local r = dist[u] == c and rooms[u]
+      for _, e in ipairs(r and r.exits or {}) do
+        local w = c + (observed[u .. '>' .. e.to] and 1 or 4)
+        if rooms[e.to] and rooms[e.to].loadable ~= false and (not dist[e.to] or w < dist[e.to]) then
+          dist[e.to], prev[e.to] = w, u
+          at[w] = at[w] or {}
+          table.insert(at[w], e.to)
+          if w > last then last = w end
+        end
       end
     end
+    c = c + 1
   end
-  local p, k = {}, to
+  local p, k = found and {} or false, found and to or nil
   while k do table.insert(p, 1, k); k = prev[k] end
-  return p
+  if npaths >= 64 then paths, npaths = {}, 0 end
+  paths[id] = p; npaths = npaths + 1
+  return p or nil
 end
 nav.path_to = path_to
 
@@ -363,7 +375,7 @@ local function draw_minimap(vw, now, opt)
     local c = MARK.person
     for _, a in ipairs(st.people or {}) do plot(a.x + a.w / 2, a.y + a.h / 2, c[1], c[2], c[3], 3) end
   end
-  if opt.doors then for _, d in ipairs(g.doors) do if d ~= st.door or not opt.minimap_objective then plot(d.x, d.y, 250, 250, 240, 4) end end end
+  if opt.doors then for _, d in ipairs(g.doors) do if (d ~= st.door or not opt.minimap_objective) and not chests[d.gate or 0] then plot(d.x, d.y, 250, 250, 240, 4) end end end
   if opt.minimap_objective then
     local pulse = (now % 40) < 20
     if st.door then plot(st.door.x, st.door.y, 255, pulse and 200 or 120, 40, 6)

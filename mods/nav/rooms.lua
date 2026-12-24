@@ -37,8 +37,10 @@ for _, c in ipairs({ 142102 }) do TILES[c] = { [2] = { 0,0,2,1,1 }, [3] = { 0,0,
 
 -- ── a room's geometry, from its map data ──
 -- {cols, rows, kind (uint8[rows * cols]: 0 = open), doors, marks}
---   doors: {zone, x, y (world centi-px, the middle of the door), to, back (the door you arrive at), walk, side = -1 / 1}
+--   doors: {zone, x, y (world centi-px, the middle of the door), to, back (the door you arrive at), walk, side = -1 / 1,
+--           gate = the handle of a big gate (R.opened()[gate] = still shut: some can't even be seen until the story opens them)}
 --   marks: {kind = 'chest' | 'statue' | 'person', x, y, handle}
+local GATES = { [70440] = 352, [70610] = 128, [70620] = 160 }    -- the big gates (192 px wide): the floor, px under the record
 local function parse(blob, room, tick)          -- tick: called now and then (a painter in slices yields there)
   if not blob or #blob < 0x68 then return nil end
   local p = ffi.cast('const int32_t *', blob)
@@ -75,6 +77,10 @@ local function parse(blob, room, tick)          -- tick: called now and then (a 
       local e = exits[zone]
       table.insert(g.doors, { zone = zone, x = (walk and x + 16 or x + 32) * 100, y = (walk and y - 48 or y + 16) * 100,
         to = e and e.to, back = e and e.back, walk = walk, side = walk and (x < cols * 16 and -1 or 1) or nil })
+    elseif GATES[code] and na >= 2 and exits[A[0]] then
+      local e = exits[A[0]]
+      table.insert(g.doors, { zone = A[0], x = (x + 96) * 100, y = (y + GATES[code] - 16) * 100, to = e.to, back = e.back,
+        gate = A[1] < 1000 and room.key * 1000 + A[1] or A[1] })
     elseif code == 70100 then
       table.insert(g.marks, { kind = 'statue', x = (x + 16) * 100, y = (y + 16) * 100 })
     elseif code == 70220 and na >= 7 and A[1] ~= 0 and A[6] ~= 0 then
@@ -193,7 +199,7 @@ function R.visited()
   for _, e in ipairs(ok and list or {}) do if e[2] ~= 0 and not v[e[1]] then v[e[1]] = true; n = n + 1 end end
   return v, n
 end
--- the chests opened: {[handle] = true}: the object states a room keeps when you leave it ({id, state, -}[2048] behind the
+-- the chests opened and the gates still shut (state 1 of both): {[handle] = true}: the object states a room keeps when you leave it ({id, state, -}[2048] behind the
 -- story flags), and for the room you are in the objects themselves (+0xc = opened, +0x1d8 = the handle)
 function R.opened()
   local lay, w = game.roster.layout, game.roster.world()
@@ -211,10 +217,8 @@ function R.opened()
     local p = ffi.cast('const uint32_t *', acts)
     for i = 0, 127 do
       local a = p[i]
-      if a ~= 0 and (mod.mem.read_u32(a + 0xc) or 0) ~= 0 then
-        local h = mod.mem.read_i32(a + 0x1d8) or 0
-        if h ~= 0 then out[h] = true end
-      end
+      local h = a ~= 0 and mod.mem.read_i32(a + 0x1d8) or 0
+      if h ~= 0 then out[h] = (mod.mem.read_u32(a + 0xc) or 0) ~= 0 or nil end      -- (a gate that opens: 1 -> 0)
     end
   end
   return out
